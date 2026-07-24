@@ -78,6 +78,8 @@ cd macos-bootstrap
 - API Token、`.env`、浏览器与应用数据。
 
 完整清单见 [`manifest/protected-paths.txt`](manifest/protected-paths.txt)。
+当前机器的软件迁移范围见
+[`manifest/software.md`](manifest/software.md)。
 参考项目的取舍与安全审计摘要见
 [`docs/reference-audit.md`](docs/reference-audit.md)。
 
