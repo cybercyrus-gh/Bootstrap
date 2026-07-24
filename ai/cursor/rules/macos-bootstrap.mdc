@@ -1,0 +1,13 @@
+---
+description: Safe development and workstation conventions
+alwaysApply: true
+---
+
+- Read repository instructions and inspect current changes before editing.
+- Preserve unrelated work, credentials, local settings and generated data.
+- Use mise-managed tool versions and project-local version files.
+- Verify multi-file changes with the project's own checks.
+- Never execute mutable network content directly in a shell.
+- Explain MCP commands and permissions before enabling a server.
+- For React interfaces, compose shadcn/ui primitives, use semantic HTML,
+  preserve keyboard accessibility and keep design tokens centralized.

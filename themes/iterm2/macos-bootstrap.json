@@ -1,0 +1,159 @@
+{
+  "Profiles": [
+    {
+      "Name": "macos-bootstrap",
+      "Guid": "69B8D0A2-08D9-4A60-B830-AD5BE63B7B23",
+      "Tags": ["macos-bootstrap"],
+      "Normal Font": "JetBrainsMonoNFM-Regular 13",
+      "Use Bold Font": true,
+      "Use Italic Font": true,
+      "Columns": 120,
+      "Rows": 32,
+      "Scrollback Lines": 10000,
+      "Unlimited Scrollback": false,
+      "Transparency": 0,
+      "Blur": false,
+      "Background Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.086,
+        "Green Component": 0.106,
+        "Blue Component": 0.133
+      },
+      "Foreground Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.788,
+        "Green Component": 0.82,
+        "Blue Component": 0.851
+      },
+      "Bold Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.941,
+        "Green Component": 0.949,
+        "Blue Component": 0.957
+      },
+      "Cursor Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.345,
+        "Green Component": 0.651,
+        "Blue Component": 1
+      },
+      "Cursor Text Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.086,
+        "Green Component": 0.106,
+        "Blue Component": 0.133
+      },
+      "Selection Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.122,
+        "Green Component": 0.184,
+        "Blue Component": 0.302
+      },
+      "Selected Text Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.941,
+        "Green Component": 0.949,
+        "Blue Component": 0.957
+      },
+      "Ansi 0 Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.282,
+        "Green Component": 0.318,
+        "Blue Component": 0.365
+      },
+      "Ansi 1 Color": {
+        "Color Space": "sRGB",
+        "Red Component": 1,
+        "Green Component": 0.482,
+        "Blue Component": 0.447
+      },
+      "Ansi 2 Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.337,
+        "Green Component": 0.843,
+        "Blue Component": 0.451
+      },
+      "Ansi 3 Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.898,
+        "Green Component": 0.718,
+        "Blue Component": 0.306
+      },
+      "Ansi 4 Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.475,
+        "Green Component": 0.753,
+        "Blue Component": 1
+      },
+      "Ansi 5 Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.824,
+        "Green Component": 0.659,
+        "Blue Component": 1
+      },
+      "Ansi 6 Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.224,
+        "Green Component": 0.8,
+        "Blue Component": 0.8
+      },
+      "Ansi 7 Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.788,
+        "Green Component": 0.82,
+        "Blue Component": 0.851
+      },
+      "Ansi 8 Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.545,
+        "Green Component": 0.58,
+        "Blue Component": 0.631
+      },
+      "Ansi 9 Color": {
+        "Color Space": "sRGB",
+        "Red Component": 1,
+        "Green Component": 0.651,
+        "Blue Component": 0.624
+      },
+      "Ansi 10 Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.494,
+        "Green Component": 0.933,
+        "Blue Component": 0.6
+      },
+      "Ansi 11 Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.949,
+        "Green Component": 0.827,
+        "Blue Component": 0.533
+      },
+      "Ansi 12 Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.651,
+        "Green Component": 0.812,
+        "Blue Component": 1
+      },
+      "Ansi 13 Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.882,
+        "Green Component": 0.78,
+        "Blue Component": 1
+      },
+      "Ansi 14 Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.576,
+        "Green Component": 0.914,
+        "Blue Component": 0.914
+      },
+      "Ansi 15 Color": {
+        "Color Space": "sRGB",
+        "Red Component": 0.941,
+        "Green Component": 0.949,
+        "Blue Component": 0.957
+      },
+      "Use Custom Command": false,
+      "Working Directory": "~",
+      "Custom Directory": "No"
+    }
+  ]
+}

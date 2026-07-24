@@ -1,0 +1,9 @@
+# <type>(<scope>): <summary>
+#
+# Why:
+#
+# What:
+#
+# Verification:
+#
+# type: feat | fix | refactor | docs | test | build | ci | chore

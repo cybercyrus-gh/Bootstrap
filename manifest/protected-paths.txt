@@ -1,19 +1,29 @@
-# Never copied into this repository and never modified by bootstrap.
+# Never copied into this repository and never modified by deployment.
 ~/.ssh
 ~/.gnupg
 ~/.aws
 ~/.config/gh
 ~/.config/gcloud
-~/.codex
-~/.claude
-~/.agents
 ~/.npmrc
 ~/.git-credentials
 ~/.zsh_secrets
 ~/.env
 
+# Agent credentials, OAuth, histories, sessions, logs, caches and existing
+# plugins remain local. Only these explicit paths are managed:
+# ~/.claude/CLAUDE.md
+# ~/.claude/skills/{macos-bootstrap,frontend-ui}/SKILL.md
+# ~/.codex/AGENTS.md
+# ~/.codex/skills/{macos-bootstrap,frontend-ui}/SKILL.md
+# ~/.agents/skills/{macos-bootstrap,frontend-ui}/SKILL.md
+# ~/.cursor/rules/macos-bootstrap.mdc
+#
+# MCP setup merges only named CodeGraph or explicitly approved Desktop
+# Commander entries into ~/.claude.json, ~/.codex/config.toml and
+# ~/.cursor/mcp.json through the clients' own CLIs or a JSON merge. Each file
+# is backed up locally first and is never copied into this repository.
+
 # Preserved fields in ~/.gitconfig:
 # user.*, credential.*, gpg.*, commit.gpgsign, safe.directory
 
 # ~/.zshrc is not replaced. Only the delimited macos-bootstrap block is managed.
-

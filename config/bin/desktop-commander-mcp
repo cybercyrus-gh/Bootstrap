@@ -1,0 +1,12 @@
+#!/bin/sh
+
+set -eu
+
+if [ -x /opt/homebrew/bin/mise ]; then
+  exec /opt/homebrew/bin/mise exec -- desktop-commander "$@"
+elif [ -x /usr/local/bin/mise ]; then
+  exec /usr/local/bin/mise exec -- desktop-commander "$@"
+else
+  printf 'desktop-commander-mcp: mise is not installed\n' >&2
+  exit 127
+fi

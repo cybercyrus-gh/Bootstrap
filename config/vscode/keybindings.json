@@ -1,0 +1,14 @@
+[
+  {
+    "key": "cmd+shift+r",
+    "command": "workbench.action.openRecent"
+  },
+  {
+    "key": "cmd+k cmd+t",
+    "command": "workbench.action.selectTheme"
+  },
+  {
+    "key": "cmd+shift+e",
+    "command": "workbench.view.explorer"
+  }
+]

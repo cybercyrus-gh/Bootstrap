@@ -17,3 +17,6 @@ elif [[ -x /usr/local/bin/mise ]]; then
 elif command -v mise >/dev/null 2>&1; then
   eval "$(mise activate zsh)"
 fi
+
+[[ -r "$HOME/.config/macos-bootstrap/interactive.zsh" ]] &&
+  source "$HOME/.config/macos-bootstrap/interactive.zsh"

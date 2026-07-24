@@ -1,0 +1,34 @@
+[init]
+	defaultBranch = main
+[fetch]
+	prune = true
+[pull]
+	ff = only
+[push]
+	autoSetupRemote = true
+[rebase]
+	autoStash = true
+[diff]
+	colorMoved = zebra
+[core]
+	excludesFile = ~/.config/macos-bootstrap/git/ignore
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true
+	line-numbers = true
+	side-by-side = false
+[merge]
+	conflictStyle = zdiff3
+[commit]
+	template = ~/.config/macos-bootstrap/git/commit-template.txt
+[alias]
+	co = checkout
+	br = branch
+	ci = commit
+	st = status --short --branch
+	lg = log --graph --decorate --date=short --pretty=format:%C(auto)%h%Creset%C(auto)%d%Creset %s %C(dim white)(%an, %ad)%Creset
+	whathappened = log --all --graph --decorate --stat --date=relative --pretty=format:%C(auto)%h%Creset%C(auto)%d%Creset %s %C(dim white)(%an, %ar)%Creset
+	whochanged = log --follow --date=short --pretty=format:%h%x09%ad%x09%an%x09%s --
+	undo = reset --soft HEAD^

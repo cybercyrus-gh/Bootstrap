@@ -1,14 +1,35 @@
-# Minimal system-level tools for this workstation.
+# System-level tools for this workstation.
 # Never run `brew bundle cleanup` against this file.
 
+# Core
 brew "awscli"
+brew "atuin"
+brew "bat"
+brew "btop"
+brew "duti"
+brew "fd"
+brew "fzf"
 brew "gh"
+brew "git-delta"
+brew "jq"
 brew "mise"
+brew "neovim"
 brew "pngquant"
+brew "ripgrep"
+brew "shellcheck"
+brew "starship"
 brew "tmux"
+brew "tree"
 brew "uv"
+brew "yazi"
+brew "yq"
 brew "yt-dlp"
+brew "zoxide"
 
-# codexbar is currently installed from a third-party tap. It is intentionally
-# omitted from unattended bootstrap until that tap is explicitly trusted.
-
+# Editors, terminals and AI coding CLIs from the official Homebrew repositories.
+cask "claude-code"
+cask "codex"
+cask "cursor"
+cask "font-jetbrains-mono-nerd-font"
+cask "iterm2"
+cask "visual-studio-code"

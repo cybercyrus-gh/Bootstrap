@@ -151,8 +151,10 @@ create_backup() {
   backup_one "$MISE_CONFIG" "$backup/mise-config.toml"
   printf '%s\n' "$stamp" > "$backup/timestamp"
 
-  rm -f "$BACKUP_ROOT/latest"
-  ln -s "$stamp" "$BACKUP_ROOT/latest"
+  if [[ -L "$BACKUP_ROOT/latest" ]]; then
+    rm -f "$BACKUP_ROOT/latest"
+  fi
+  printf '%s\n' "$stamp" > "$BACKUP_ROOT/latest"
   printf '%s\n' "$backup"
 }
 
@@ -295,6 +297,15 @@ cmd_restore() {
   [[ -n "$name" ]] || die "restore requires latest or a backup timestamp."
   shift
   parse_yes "$@"
+  if [[ "$name" == "latest" ]]; then
+    if [[ -L "$BACKUP_ROOT/latest" ]]; then
+      name="$(basename "$(readlink "$BACKUP_ROOT/latest")")"
+    elif [[ -f "$BACKUP_ROOT/latest" ]]; then
+      name="$(cat "$BACKUP_ROOT/latest")"
+    else
+      die "Latest backup pointer not found."
+    fi
+  fi
   [[ "$name" != */* && "$name" != *..* ]] || die "Invalid backup name."
   backup="$BACKUP_ROOT/$name"
   [[ -d "$backup" ]] || die "Backup not found: $backup"
@@ -339,6 +350,16 @@ check_brew_formula() {
   fi
 }
 
+check_brew_cask() {
+  local brew_bin="$1" cask="$2"
+  if "$brew_bin" list --cask --versions "$cask" >/dev/null 2>&1; then
+    printf '  OK    cask:%s\n' "$cask"
+  else
+    printf '  MISS  cask:%s\n' "$cask"
+    return 1
+  fi
+}
+
 check_mise_tool() {
   local mise_bin="$1" tool="$2" expected="$3" actual
   actual="$("$mise_bin" current "$tool" 2>/dev/null || true)"
@@ -378,8 +399,17 @@ cmd_doctor() {
     brew_bin="$(find_brew || true)"
     if [[ -n "$brew_bin" ]]; then
       printf '%s\n' "Homebrew bundle"
-      for formula in awscli gh mise pngquant tmux uv yt-dlp; do
+      for formula in \
+        awscli atuin bat btop duti fd fzf gh git-delta jq mise neovim \
+        pngquant ripgrep shellcheck starship tmux tree uv yazi yq yt-dlp zoxide
+      do
         check_brew_formula "$brew_bin" "$formula" || failures=$((failures + 1))
+      done
+      for formula in \
+        claude-code codex cursor font-jetbrains-mono-nerd-font iterm2 \
+        visual-studio-code
+      do
+        check_brew_cask "$brew_bin" "$formula" || failures=$((failures + 1))
       done
     fi
 
