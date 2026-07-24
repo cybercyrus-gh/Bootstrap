@@ -1,0 +1,19 @@
+# Never copied into this repository and never modified by bootstrap.
+~/.ssh
+~/.gnupg
+~/.aws
+~/.config/gh
+~/.config/gcloud
+~/.codex
+~/.claude
+~/.agents
+~/.npmrc
+~/.git-credentials
+~/.zsh_secrets
+~/.env
+
+# Preserved fields in ~/.gitconfig:
+# user.*, credential.*, gpg.*, commit.gpgsign, safe.directory
+
+# ~/.zshrc is not replaced. Only the delimited macos-bootstrap block is managed.
+

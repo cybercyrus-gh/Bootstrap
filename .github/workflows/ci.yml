@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Syntax check
+        run: bash -n bin/bootstrap
+      - name: Safe integration test
+        run: |
+          test_home="$(mktemp -d)"
+          trap 'rm -rf "$test_home"' EXIT
+          printf '%s\n' '# personal setting' 'export KEEP_ME=yes' > "$test_home/.zshrc"
+          MACOS_BOOTSTRAP_TEST_MODE=1 \
+            MACOS_BOOTSTRAP_TEST_HOME="$test_home" \
+            ./bin/bootstrap apply --yes
+          MACOS_BOOTSTRAP_TEST_MODE=1 \
+            MACOS_BOOTSTRAP_TEST_HOME="$test_home" \
+            ./bin/bootstrap apply --yes
+          grep -q 'export KEEP_ME=yes' "$test_home/.zshrc"
+          test "$(grep -cF '# >>> macos-bootstrap >>>' "$test_home/.zshrc")" = 1
+          MACOS_BOOTSTRAP_TEST_MODE=1 \
+            MACOS_BOOTSTRAP_TEST_HOME="$test_home" \
+            ./bin/bootstrap doctor
+          MACOS_BOOTSTRAP_TEST_MODE=1 \
+            MACOS_BOOTSTRAP_TEST_HOME="$test_home" \
+            ./bin/bootstrap restore latest --yes
+          grep -q 'export KEEP_ME=yes' "$test_home/.zshrc"

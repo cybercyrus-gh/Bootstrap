@@ -1,0 +1,418 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BEGIN_MARKER="# >>> macos-bootstrap >>>"
+END_MARKER="# <<< macos-bootstrap <<<"
+HOMEBREW_INSTALL_COMMIT="ca0130bd52235f2fcb2bf23cfdda004bc5d250c1"
+HOMEBREW_INSTALL_SHA256="8ff338091a5e10bb5fc040b38316648110f42feff057ecf9feaab51fd0a13ef9"
+ASSUME_YES=0
+
+if [[ "${MACOS_BOOTSTRAP_TEST_MODE:-0}" == "1" ]]; then
+  : "${MACOS_BOOTSTRAP_TEST_HOME:?MACOS_BOOTSTRAP_TEST_HOME is required in test mode}"
+  TARGET_HOME="$MACOS_BOOTSTRAP_TEST_HOME"
+else
+  TARGET_HOME="$HOME"
+fi
+
+STATE_DIR="$TARGET_HOME/.local/state/macos-bootstrap"
+BACKUP_ROOT="$STATE_DIR/backups"
+MANAGED_CONFIG_DIR="$TARGET_HOME/.config/macos-bootstrap"
+MANAGED_SHELL="$MANAGED_CONFIG_DIR/shell.zsh"
+ZSHRC="$TARGET_HOME/.zshrc"
+MISE_CONFIG="$TARGET_HOME/.config/mise/config.toml"
+
+log() {
+  printf '[macos-bootstrap] %s\n' "$*"
+}
+
+warn() {
+  printf '[macos-bootstrap] WARNING: %s\n' "$*" >&2
+}
+
+die() {
+  printf '[macos-bootstrap] ERROR: %s\n' "$*" >&2
+  exit 1
+}
+
+usage() {
+  cat <<'EOF'
+Usage:
+  ./bin/bootstrap plan
+  ./bin/bootstrap apply [--yes]
+  ./bin/bootstrap doctor
+  ./bin/bootstrap backups
+  ./bin/bootstrap restore <latest|timestamp> [--yes]
+
+Commands:
+  plan      Show intended changes without writing anything (default).
+  apply     Install missing tools and safely update managed configuration.
+  doctor    Check the resulting environment.
+  backups   List configuration backups.
+  restore   Restore configuration from a backup; installed tools remain.
+EOF
+}
+
+confirm() {
+  local prompt="$1"
+  local reply
+  if [[ "$ASSUME_YES" == "1" ]]; then
+    return 0
+  fi
+  printf '%s [y/N] ' "$prompt"
+  read -r reply
+  [[ "$reply" == "y" || "$reply" == "Y" ]]
+}
+
+parse_yes() {
+  while [[ "$#" -gt 0 ]]; do
+    case "$1" in
+      --yes) ASSUME_YES=1 ;;
+      *) die "Unknown option: $1" ;;
+    esac
+    shift
+  done
+}
+
+assert_platform() {
+  if [[ "${MACOS_BOOTSTRAP_TEST_MODE:-0}" == "1" ]]; then
+    return
+  fi
+  [[ "$(uname -s)" == "Darwin" ]] || die "This project supports macOS only."
+  case "$(uname -m)" in
+    arm64|x86_64) ;;
+    *) die "Unsupported architecture: $(uname -m)" ;;
+  esac
+}
+
+find_brew() {
+  if [[ -x /opt/homebrew/bin/brew ]]; then
+    printf '%s\n' /opt/homebrew/bin/brew
+  elif [[ -x /usr/local/bin/brew ]]; then
+    printf '%s\n' /usr/local/bin/brew
+  elif command -v brew >/dev/null 2>&1; then
+    command -v brew
+  fi
+}
+
+find_mise() {
+  if [[ -x /opt/homebrew/bin/mise ]]; then
+    printf '%s\n' /opt/homebrew/bin/mise
+  elif [[ -x /usr/local/bin/mise ]]; then
+    printf '%s\n' /usr/local/bin/mise
+  elif command -v mise >/dev/null 2>&1; then
+    command -v mise
+  fi
+}
+
+sha256_file() {
+  if command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  else
+    openssl dgst -sha256 "$1" | awk '{print $NF}'
+  fi
+}
+
+install_homebrew() {
+  local installer actual
+  installer="$(mktemp "${TMPDIR:-/tmp}/homebrew-install.XXXXXX")"
+  trap 'rm -f "$installer"' RETURN
+
+  log "Downloading pinned Homebrew installer commit $HOMEBREW_INSTALL_COMMIT"
+  curl --proto '=https' --tlsv1.2 -fsSL \
+    "https://raw.githubusercontent.com/Homebrew/install/$HOMEBREW_INSTALL_COMMIT/install.sh" \
+    -o "$installer"
+  actual="$(sha256_file "$installer")"
+  [[ "$actual" == "$HOMEBREW_INSTALL_SHA256" ]] || {
+    die "Homebrew installer checksum mismatch. Expected $HOMEBREW_INSTALL_SHA256, got $actual"
+  }
+
+  confirm "Checksum verified. Run the reviewed Homebrew installer?" ||
+    die "Homebrew installation cancelled."
+  NONINTERACTIVE=1 /bin/bash "$installer"
+  rm -f "$installer"
+  trap - RETURN
+}
+
+create_backup() {
+  local stamp backup
+  stamp="$(date '+%Y%m%dT%H%M%S')"
+  backup="$BACKUP_ROOT/$stamp"
+  while [[ -e "$backup" ]]; do
+    sleep 1
+    stamp="$(date '+%Y%m%dT%H%M%S')"
+    backup="$BACKUP_ROOT/$stamp"
+  done
+  mkdir -p "$backup"
+
+  backup_one "$ZSHRC" "$backup/zshrc"
+  backup_one "$MANAGED_SHELL" "$backup/shell.zsh"
+  backup_one "$MISE_CONFIG" "$backup/mise-config.toml"
+  printf '%s\n' "$stamp" > "$backup/timestamp"
+
+  rm -f "$BACKUP_ROOT/latest"
+  ln -s "$stamp" "$BACKUP_ROOT/latest"
+  printf '%s\n' "$backup"
+}
+
+backup_one() {
+  local source="$1"
+  local destination="$2"
+  if [[ -f "$source" ]]; then
+    cp -p "$source" "$destination"
+  else
+    : > "$destination.absent"
+  fi
+}
+
+write_managed_shell() {
+  mkdir -p "$MANAGED_CONFIG_DIR"
+  cp "$ROOT/config/shell.zsh" "$MANAGED_SHELL"
+  chmod 0644 "$MANAGED_SHELL"
+}
+
+update_zshrc() {
+  local source_file temp_file begin_count end_count
+  source_file="$ZSHRC"
+  mkdir -p "$(dirname "$ZSHRC")"
+  [[ -f "$source_file" ]] || : > "$source_file"
+  begin_count="$(grep -cF "$BEGIN_MARKER" "$source_file" 2>/dev/null || true)"
+  end_count="$(grep -cF "$END_MARKER" "$source_file" 2>/dev/null || true)"
+  if [[ "$begin_count" != "$end_count" || "$begin_count" -gt 1 ]]; then
+    die "Refusing to edit malformed marker block in $source_file"
+  fi
+  temp_file="$(mktemp "$(dirname "$ZSHRC")/.zshrc.macos-bootstrap.XXXXXX")"
+
+  awk -v begin="$BEGIN_MARKER" -v end="$END_MARKER" '
+    $0 == begin { managed = 1; next }
+    $0 == end   { managed = 0; next }
+    !managed    { print }
+  ' "$source_file" > "$temp_file"
+
+  {
+    printf '\n%s\n' "$BEGIN_MARKER"
+    printf '%s\n' '[[ -r "$HOME/.config/macos-bootstrap/shell.zsh" ]] && source "$HOME/.config/macos-bootstrap/shell.zsh"'
+    printf '%s\n' "$END_MARKER"
+  } >> "$temp_file"
+
+  chmod --reference="$source_file" "$temp_file" 2>/dev/null || chmod 0644 "$temp_file"
+  mv "$temp_file" "$ZSHRC"
+}
+
+install_brew_bundle() {
+  local brew_bin="$1"
+  "$brew_bin" bundle install --file="$ROOT/Brewfile"
+}
+
+install_mise_tools() {
+  local mise_bin="$1" tool_name
+  "$mise_bin" use --global --pin --yes \
+    deno@2.9.3 \
+    node@24.14.0 \
+    python@3.12.13 \
+    pnpm@10.32.1 \
+    'npm:@colbymchenry/codegraph@0.8.0' \
+    'npm:@tencent-qqmail/agently-cli@1.0.10' \
+    'npm:mcporter@0.11.3'
+  for tool_name in node python deno pnpm; do
+    "$mise_bin" settings add --yes idiomatic_version_file_enable_tools "$tool_name"
+  done
+}
+
+cmd_plan() {
+  local brew_bin mise_bin
+  brew_bin="$(find_brew || true)"
+  mise_bin="$(find_mise || true)"
+  cat <<EOF
+Plan (read-only)
+  Home:             $TARGET_HOME
+  Homebrew:         ${brew_bin:-missing; install pinned official script}
+  mise:             ${mise_bin:-missing; install through Homebrew}
+  Brewfile:         $ROOT/Brewfile
+  mise tools:       Node 24.14.0, Python 3.12.13, Deno 2.9.3, pnpm 10.32.1
+                    codegraph 0.8.0, agently-cli 1.0.10, mcporter 0.11.3
+  shell edit:       marker-bounded block in $ZSHRC
+  managed snippet:  $MANAGED_SHELL
+  backups:          $BACKUP_ROOT
+  deletions:        none
+  secrets copied:   none
+EOF
+}
+
+cmd_apply() {
+  local brew_bin mise_bin backup
+  parse_yes "$@"
+  assert_platform
+  cmd_plan
+  confirm "Apply this plan?" || die "No changes made."
+
+  if [[ "${MACOS_BOOTSTRAP_TEST_MODE:-0}" == "1" ]]; then
+    backup="$(create_backup)"
+    write_managed_shell
+    update_zshrc
+    mkdir -p "$(dirname "$MISE_CONFIG")"
+    [[ -f "$MISE_CONFIG" ]] || cp "$ROOT/config/mise.toml" "$MISE_CONFIG"
+    log "Test-mode apply complete. Backup: $backup"
+    return
+  fi
+
+  brew_bin="$(find_brew || true)"
+  if [[ -z "$brew_bin" ]]; then
+    install_homebrew
+    brew_bin="$(find_brew || true)"
+    [[ -n "$brew_bin" ]] || die "Homebrew installed but brew was not found."
+  fi
+
+  backup="$(create_backup)"
+  install_brew_bundle "$brew_bin"
+  mise_bin="$(find_mise || true)"
+  [[ -n "$mise_bin" ]] || die "mise was not found after brew bundle."
+  install_mise_tools "$mise_bin"
+  write_managed_shell
+  update_zshrc
+
+  log "Apply complete. Backup: $backup"
+  log "Open a new terminal, then run: ./bin/bootstrap doctor"
+}
+
+restore_one() {
+  local backup_file="$1"
+  local destination="$2"
+  if [[ -f "$backup_file.absent" ]]; then
+    rm -f "$destination"
+  elif [[ -f "$backup_file" ]]; then
+    mkdir -p "$(dirname "$destination")"
+    cp -p "$backup_file" "$destination"
+  else
+    die "Incomplete backup: missing $backup_file"
+  fi
+}
+
+cmd_restore() {
+  local name="${1:-}"
+  local backup
+  [[ -n "$name" ]] || die "restore requires latest or a backup timestamp."
+  shift
+  parse_yes "$@"
+  [[ "$name" != */* && "$name" != *..* ]] || die "Invalid backup name."
+  backup="$BACKUP_ROOT/$name"
+  [[ -d "$backup" ]] || die "Backup not found: $backup"
+  backup="$(cd "$backup" && pwd)"
+  confirm "Restore configuration from $backup?" || die "Restore cancelled."
+
+  restore_one "$backup/zshrc" "$ZSHRC"
+  restore_one "$backup/shell.zsh" "$MANAGED_SHELL"
+  restore_one "$backup/mise-config.toml" "$MISE_CONFIG"
+  log "Configuration restored. Installed software was not removed."
+}
+
+cmd_backups() {
+  local backup
+  if [[ ! -d "$BACKUP_ROOT" ]]; then
+    log "No backups yet."
+    return
+  fi
+  for backup in "$BACKUP_ROOT"/[0-9]*; do
+    [[ -d "$backup" ]] || continue
+    basename "$backup"
+  done | sort
+}
+
+check_command() {
+  local name="$1"
+  if command -v "$name" >/dev/null 2>&1; then
+    printf '  OK    %-10s %s\n' "$name" "$(command -v "$name")"
+  else
+    printf '  MISS  %s\n' "$name"
+    return 1
+  fi
+}
+
+check_brew_formula() {
+  local brew_bin="$1" formula="$2"
+  if "$brew_bin" list --versions "$formula" >/dev/null 2>&1; then
+    printf '  OK    brew:%s\n' "$formula"
+  else
+    printf '  MISS  brew:%s\n' "$formula"
+    return 1
+  fi
+}
+
+check_mise_tool() {
+  local mise_bin="$1" tool="$2" expected="$3" actual
+  actual="$("$mise_bin" current "$tool" 2>/dev/null || true)"
+  if [[ "$actual" == "$expected" ]]; then
+    printf '  OK    %-38s %s\n' "$tool" "$actual"
+  else
+    printf '  FAIL  %-38s expected %s, got %s\n' "$tool" "$expected" "${actual:-unset}"
+    return 1
+  fi
+}
+
+cmd_doctor() {
+  local failures=0 marker_count brew_bin mise_bin formula
+  assert_platform
+  printf '%s\n' "Environment"
+  if [[ "${MACOS_BOOTSTRAP_TEST_MODE:-0}" == "1" ]]; then
+    printf '%s\n' "  SKIP  external commands in test mode"
+  else
+    check_command brew || failures=$((failures + 1))
+    check_command mise || failures=$((failures + 1))
+  fi
+
+  printf '%s\n' "Configuration"
+  [[ -f "$MANAGED_SHELL" ]] &&
+    printf '  OK    %s\n' "$MANAGED_SHELL" ||
+    { printf '  MISS  %s\n' "$MANAGED_SHELL"; failures=$((failures + 1)); }
+
+  marker_count="$(grep -cF "$BEGIN_MARKER" "$ZSHRC" 2>/dev/null || true)"
+  if [[ "$marker_count" == "1" ]] && grep -qF "$END_MARKER" "$ZSHRC" 2>/dev/null; then
+    printf '  OK    one managed block in %s\n' "$ZSHRC"
+  else
+    printf '  FAIL  expected one complete managed block in %s\n' "$ZSHRC"
+    failures=$((failures + 1))
+  fi
+
+  if [[ "${MACOS_BOOTSTRAP_TEST_MODE:-0}" != "1" ]]; then
+    brew_bin="$(find_brew || true)"
+    if [[ -n "$brew_bin" ]]; then
+      printf '%s\n' "Homebrew bundle"
+      for formula in awscli gh mise pngquant tmux uv yt-dlp; do
+        check_brew_formula "$brew_bin" "$formula" || failures=$((failures + 1))
+      done
+    fi
+
+    mise_bin="$(find_mise || true)"
+    if [[ -n "$mise_bin" ]]; then
+      printf '%s\n' "mise tools"
+      check_mise_tool "$mise_bin" deno 2.9.3 || failures=$((failures + 1))
+      check_mise_tool "$mise_bin" node 24.14.0 || failures=$((failures + 1))
+      check_mise_tool "$mise_bin" python 3.12.13 || failures=$((failures + 1))
+      check_mise_tool "$mise_bin" pnpm 10.32.1 || failures=$((failures + 1))
+      check_mise_tool "$mise_bin" 'npm:@colbymchenry/codegraph' 0.8.0 || failures=$((failures + 1))
+      check_mise_tool "$mise_bin" 'npm:@tencent-qqmail/agently-cli' 1.0.10 || failures=$((failures + 1))
+      check_mise_tool "$mise_bin" 'npm:mcporter' 0.11.3 || failures=$((failures + 1))
+    fi
+  fi
+
+  if [[ "$failures" -gt 0 ]]; then
+    die "$failures check(s) failed."
+  fi
+  log "All checks passed."
+}
+
+command_name="${1:-plan}"
+if [[ "$#" -gt 0 ]]; then
+  shift
+fi
+
+case "$command_name" in
+  plan) cmd_plan "$@" ;;
+  apply) cmd_apply "$@" ;;
+  doctor) cmd_doctor "$@" ;;
+  backups) cmd_backups "$@" ;;
+  restore) cmd_restore "$@" ;;
+  help|-h|--help) usage ;;
+  *) usage; die "Unknown command: $command_name" ;;
+esac
