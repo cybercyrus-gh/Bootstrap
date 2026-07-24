@@ -8,7 +8,7 @@
 在新 Mac 上先克隆私有仓库：
 
 ```bash
-git clone https://github.com/chengxuuu/macos-bootstrap.git
+git clone https://github.com/cybercyrus-gh/macos-bootstrap.git
 cd macos-bootstrap
 ```
 
