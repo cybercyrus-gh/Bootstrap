@@ -1,4 +1,13 @@
 {
+  "workbench.colorTheme": "GitHub Dark Colorblind",
+  "workbench.preferredDarkColorTheme": "GitHub Dark Colorblind",
+  "workbench.preferredLightColorTheme": "GitHub Light Colorblind",
+  "workbench.iconTheme": "material-icon-theme",
+  "editor.fontFamily": "'JetBrainsMono Nerd Font', Menlo, Monaco, monospace",
+  "terminal.integrated.fontFamily": "'JetBrainsMono Nerd Font', Menlo, monospace",
+  "editor.fontLigatures": true,
+  "editor.minimap.enabled": false,
+  "editor.smoothScrolling": true,
   "editor.formatOnSave": true,
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": "explicit",
@@ -10,6 +19,7 @@
   "editor.guides.bracketPairs": "active",
   "files.trimTrailingWhitespace": true,
   "files.insertFinalNewline": true,
+  "telemetry.telemetryLevel": "off",
   "files.exclude": {
     "**/.git": true,
     "**/.DS_Store": true,

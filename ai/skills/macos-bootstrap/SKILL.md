@@ -15,4 +15,6 @@ Use only the repository's deployment interface:
 
 For an update, show the actual incoming diff before `git pull --ff-only`.
 Never run Homebrew cleanup and never copy credentials or agent sessions.
+For configuration-only changes after initialization, use
+`./bin/deploy.sh sync --yes`.
 Restore configuration with `./bin/deploy.sh restore latest --yes`.

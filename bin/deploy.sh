@@ -39,6 +39,7 @@ Usage:
   ./bin/deploy.sh plan
   ./bin/deploy.sh init [--yes]
   ./bin/deploy.sh update [--yes]
+  ./bin/deploy.sh sync [--yes]
   ./bin/deploy.sh themes [--yes]
   ./bin/deploy.sh check
   ./bin/deploy.sh backups
@@ -46,10 +47,12 @@ Usage:
 
 init      Install packages and deploy the complete workstation profile.
 update    Reapply the already-reviewed checkout; it never pulls Git itself.
-themes    Deploy only iTerm2 and btop themes.
+sync      Copy configuration only; skip packages, MCP registration and macOS.
+themes    Deploy terminal and CLI themes only.
 check     Validate package, copy, Git include and macOS state.
-restore   Restore files from the selected deployment backup and the latest
-          bootstrap backup. Installed packages and macOS defaults remain.
+restore   Restore files from the selected deployment backup and its matching
+          shell bootstrap backup when relevant. Installed packages and macOS
+          defaults remain.
 EOF
 }
 
@@ -90,10 +93,19 @@ git_global() {
 }
 
 emit_mappings() {
+  printf '%s\t%s\n' config/shell.zsh "$TARGET_HOME/.config/macos-bootstrap/shell.zsh"
   printf '%s\t%s\n' config/shell/interactive.zsh "$TARGET_HOME/.config/macos-bootstrap/interactive.zsh"
   printf '%s\t%s\n' config/starship.toml "$TARGET_HOME/.config/starship.toml"
   printf '%s\t%s\n' config/bin/codegraph-mcp "$TARGET_HOME/.local/bin/codegraph-mcp"
   printf '%s\t%s\n' config/bin/desktop-commander-mcp "$TARGET_HOME/.local/bin/desktop-commander-mcp"
+
+  printf '%s\t%s\n' config/atuin/config.toml "$TARGET_HOME/.config/atuin/config.toml"
+  printf '%s\t%s\n' config/bat/config "$TARGET_HOME/.config/bat/config"
+  printf '%s\t%s\n' config/btop/btop.conf "$TARGET_HOME/.config/btop/btop.conf"
+  printf '%s\t%s\n' config/ripgrep/config "$TARGET_HOME/.config/ripgrep/config"
+  printf '%s\t%s\n' config/yazi/keymap.toml "$TARGET_HOME/.config/yazi/keymap.toml"
+  printf '%s\t%s\n' config/yazi/theme.toml "$TARGET_HOME/.config/yazi/theme.toml"
+  printf '%s\t%s\n' config/ghostty/config.ghostty "$TARGET_HOME/Library/Application Support/com.mitchellh.ghostty/config.ghostty"
 
   printf '%s\t%s\n' config/git/config "$TARGET_HOME/.config/macos-bootstrap/git/config"
   printf '%s\t%s\n' config/git/ignore "$TARGET_HOME/.config/macos-bootstrap/git/ignore"
@@ -125,8 +137,12 @@ emit_mappings() {
 
 emit_theme_mappings() {
   printf '%s\t%s\n' themes/iterm2/macos-bootstrap.json "$TARGET_HOME/Library/Application Support/iTerm2/DynamicProfiles/macos-bootstrap.json"
+  printf '%s\t%s\n' config/ghostty/config.ghostty "$TARGET_HOME/Library/Application Support/com.mitchellh.ghostty/config.ghostty"
   printf '%s\t%s\n' themes/btop/macos-bootstrap.theme "$TARGET_HOME/.config/btop/themes/macos-bootstrap.theme"
+  printf '%s\t%s\n' config/btop/btop.conf "$TARGET_HOME/.config/btop/btop.conf"
   printf '%s\t%s\n' config/starship.toml "$TARGET_HOME/.config/starship.toml"
+  printf '%s\t%s\n' config/yazi/theme.toml "$TARGET_HOME/.config/yazi/theme.toml"
+  printf '%s\t%s\n' config/bat/config "$TARGET_HOME/.config/bat/config"
 }
 
 create_backup_run() {
@@ -157,17 +173,26 @@ already_backed_up() {
 }
 
 backup_target() {
-  local destination="$1" relative backup_relative
+  local destination="$1" relative backup_relative key record
+  local hash_status="absent" hash_value="-"
   already_backed_up "$destination" && return
 
   relative="${destination#"$TARGET_HOME"/}"
   backup_relative="files/$relative"
+  key="$(sha256_text "$destination")"
+  record="$HASH_DIR/$key.sha256"
+  if [[ -f "$record" ]]; then
+    hash_status="present"
+    hash_value="$(cat "$record")"
+  fi
   if [[ -f "$destination" || -L "$destination" ]]; then
     mkdir -p "$BACKUP_DIR/$(dirname "$backup_relative")"
     cp -p "$destination" "$BACKUP_DIR/$backup_relative"
-    printf '%s\tpresent\t%s\n' "$destination" "$backup_relative" >> "$MANIFEST"
+    printf '%s\tpresent\t%s\t%s\t%s\n' \
+      "$destination" "$backup_relative" "$hash_status" "$hash_value" >> "$MANIFEST"
   else
-    printf '%s\tabsent\t-\n' "$destination" >> "$MANIFEST"
+    printf '%s\tabsent\t-\t%s\t%s\n' \
+      "$destination" "$hash_status" "$hash_value" >> "$MANIFEST"
   fi
 }
 
@@ -182,9 +207,29 @@ deploy_file() {
   candidate="$destination.macos-bootstrap.new"
 
   if [[ -L "$destination" ]]; then
+    if [[ -L "$candidate" || ( -e "$candidate" && ! -f "$candidate" ) ]]; then
+      warn "unsafe candidate path; refusing to write: $candidate"
+      CONFLICTS=$((CONFLICTS + 1))
+      return
+    fi
     mkdir -p "$(dirname "$candidate")"
+    backup_target "$candidate"
     cp "$source" "$candidate"
     warn "refusing to replace symlink: $destination; candidate: $candidate"
+    CONFLICTS=$((CONFLICTS + 1))
+    return
+  fi
+
+  if [[ -e "$destination" && ! -f "$destination" ]]; then
+    if [[ -L "$candidate" || ( -e "$candidate" && ! -f "$candidate" ) ]]; then
+      warn "unsafe candidate path; refusing to write: $candidate"
+      CONFLICTS=$((CONFLICTS + 1))
+      return
+    fi
+    mkdir -p "$(dirname "$candidate")"
+    backup_target "$candidate"
+    cp "$source" "$candidate"
+    warn "refusing to replace non-file destination: $destination; candidate: $candidate"
     CONFLICTS=$((CONFLICTS + 1))
     return
   fi
@@ -201,6 +246,10 @@ deploy_file() {
   fi
 
   if cmp -s "$source" "$destination"; then
+    if [[ ! -f "$record" ]]; then
+      backup_target "$destination"
+      backup_target "$candidate"
+    fi
     printf '%s\n' "$source_hash" > "$record"
     log "unchanged $destination"
     return
@@ -218,6 +267,11 @@ deploy_file() {
     return
   fi
 
+  if [[ -L "$candidate" || ( -e "$candidate" && ! -f "$candidate" ) ]]; then
+    warn "unsafe candidate path; refusing to write: $candidate"
+    CONFLICTS=$((CONFLICTS + 1))
+    return
+  fi
   mkdir -p "$(dirname "$candidate")"
   backup_target "$candidate"
   cp -p "$source" "$candidate"
@@ -260,13 +314,13 @@ Complete workstation plan (read-only)
   Home:       $TARGET_HOME
 
   Packages:
-    Homebrew core CLI tools, VS Code, Cursor, Neovim, iTerm2,
+    Homebrew core CLI tools, VS Code, Cursor, Neovim, iTerm2, Ghostty,
     Claude Code, Codex CLI, fonts and terminal utilities
     mise runtimes plus codegraph, agently-cli and mcporter
 
   Configuration:
     copied Git aliases/template/ignore, VS Code and Cursor settings/extensions,
-    Neovim plugins pinned by commit, iTerm2/btop/starship themes,
+    Neovim plugins pinned by commit, terminal and CLI themes,
     Claude/Codex/Cursor rules and three-agent skill copies
 
   macOS:
@@ -316,10 +370,31 @@ cmd_init() {
   fi
 }
 
+cmd_sync() {
+  parse_yes "$@"
+  [[ -f "$TARGET_HOME/.config/macos-bootstrap/shell.zsh" ]] ||
+    die "sync requires an existing deployment; run init first"
+  grep -qF '# >>> macos-bootstrap >>>' "$TARGET_HOME/.zshrc" 2>/dev/null ||
+    die "managed shell marker missing; run init first"
+  confirm "Copy reviewed configuration without installing packages?" ||
+    die "no changes made"
+  create_backup_run
+  printf '%s\n' none > "$BACKUP_DIR/bootstrap-backup"
+  deploy_mappings < <(emit_mappings)
+  configure_git_include
+  log "configuration sync complete: $CHANGES changes, $CONFLICTS conflicts"
+  log "backup: $BACKUP_DIR"
+  if [[ "$CONFLICTS" -gt 0 ]]; then
+    warn "review *.macos-bootstrap.new files and merge them manually"
+  fi
+}
+
 cmd_themes() {
   parse_yes "$@"
-  confirm "Deploy iTerm2, btop and starship themes?" || die "no changes made"
+  confirm "Deploy iTerm2, Ghostty, btop, Starship, Yazi and Bat themes?" ||
+    die "no changes made"
   create_backup_run
+  printf '%s\n' none > "$BACKUP_DIR/bootstrap-backup"
   deploy_mappings < <(emit_theme_mappings)
   log "theme deployment complete: $CHANGES changes, $CONFLICTS conflicts"
 }
@@ -379,6 +454,7 @@ cmd_backups() {
 
 cmd_restore() {
   local name="${1:-}" backup destination status backup_relative bootstrap_backup
+  local hash_status hash_value key record
   [[ -n "$name" ]] || die "restore requires latest or a timestamp"
   shift
   parse_yes "$@"
@@ -398,10 +474,21 @@ cmd_restore() {
   [[ -f "$backup/manifest.tsv" ]] || die "backup manifest missing"
   confirm "Restore copied configuration from $backup?" || die "restore cancelled"
 
-  while IFS=$'\t' read -r destination status backup_relative; do
+  while IFS=$'\t' read -r \
+    destination status backup_relative hash_status hash_value
+  do
+    [[ "$destination" == "$TARGET_HOME/"* ]] ||
+      die "backup manifest destination escapes Home: $destination"
     case "$status" in
       present)
+        [[ "$backup_relative" != /* && "$backup_relative" != *..* ]] ||
+          die "invalid backup-relative path: $backup_relative"
         mkdir -p "$(dirname "$destination")"
+        [[ ! -e "$destination" || -f "$destination" || -L "$destination" ]] ||
+          die "restore destination is not a file: $destination"
+        if [[ -L "$destination" ]]; then
+          rm -f "$destination"
+        fi
         cp -p "$backup/$backup_relative" "$destination"
         ;;
       absent)
@@ -409,6 +496,15 @@ cmd_restore() {
         ;;
       *) die "invalid backup manifest status: $status" ;;
     esac
+
+    key="$(sha256_text "$destination")"
+    record="$HASH_DIR/$key.sha256"
+    if [[ "$hash_status" == "present" && -n "$hash_value" && "$hash_value" != "-" ]]; then
+      mkdir -p "$HASH_DIR"
+      printf '%s\n' "$hash_value" > "$record"
+    else
+      rm -f "$record"
+    fi
   done < "$backup/manifest.tsv"
 
   if [[ -f "$backup/bootstrap-backup" ]]; then
@@ -417,7 +513,9 @@ cmd_restore() {
     bootstrap_backup="latest"
     warn "legacy deployment backup has no bootstrap link; restoring latest shell backup"
   fi
-  "$ROOT/bin/bootstrap" restore "$bootstrap_backup" --yes
+  if [[ "$bootstrap_backup" != "none" ]]; then
+    "$ROOT/bin/bootstrap" restore "$bootstrap_backup" --yes
+  fi
   log "configuration restored; packages and macOS defaults were not removed"
 }
 
@@ -430,6 +528,7 @@ case "$command_name" in
   plan) cmd_plan ;;
   init) cmd_init init "$@" ;;
   update) cmd_init update "$@" ;;
+  sync) cmd_sync "$@" ;;
   themes) cmd_themes "$@" ;;
   check) cmd_check ;;
   backups) cmd_backups ;;

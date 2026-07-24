@@ -1,8 +1,13 @@
 # Managed by macos-bootstrap. Keep personal aliases and application setup in
 # ~/.zshrc outside the macos-bootstrap marker block.
 
+if [[ "${MACOS_BOOTSTRAP_PROFILE:-0}" == "1" ]]; then
+  zmodload zsh/zprof
+fi
+
 typeset -U path PATH
 path=("$HOME/.local/bin" $path)
+export RIPGREP_CONFIG_PATH="$HOME/.config/ripgrep/config"
 
 if [[ -x /opt/homebrew/bin/brew ]]; then
   eval "$(/opt/homebrew/bin/brew shellenv)"

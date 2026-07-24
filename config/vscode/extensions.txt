@@ -6,7 +6,9 @@ eamodio.gitlens
 editorconfig.editorconfig
 esbenp.prettier-vscode
 github.vscode-github-actions
+github.github-vscode-theme
 ms-python.python
+pkief.material-icon-theme
 rust-lang.rust-analyzer
 usernamehw.errorlens
 vue.volar

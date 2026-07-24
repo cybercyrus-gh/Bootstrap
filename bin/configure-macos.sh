@@ -12,7 +12,7 @@ macOS settings
   - Show all file extensions in Finder
   - Show the Finder path bar
   - Avoid .DS_Store files on network and removable volumes
-  - Bind sh/bash/zsh/json/yaml/yml/toml/plist files to VS Code
+  - Bind common code and configuration files to VS Code
   - No Dock layout, wallpaper, privacy, security, login item or keyboard
     shortcut is changed
 EOF
@@ -35,7 +35,10 @@ apply_settings() {
 
   if command -v duti >/dev/null 2>&1 &&
      [[ -d "/Applications/Visual Studio Code.app" ]]; then
-    for extension in sh bash zsh json yaml yml toml plist; do
+    for extension in \
+      sh bash zsh json yaml yml toml plist md mdx \
+      js jsx ts tsx css scss xml csv lua py rs go
+    do
       duti -s com.microsoft.VSCode ".$extension" all
     done
   else

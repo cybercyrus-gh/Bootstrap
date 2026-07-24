@@ -1,0 +1,4 @@
+# Emit OSC-8 file links that open directly in VS Code when the terminal
+# supports them. No search or ignore semantics are changed.
+--hyperlink-format
+vscode

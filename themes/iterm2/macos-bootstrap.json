@@ -63,15 +63,15 @@
       },
       "Ansi 1 Color": {
         "Color Space": "sRGB",
-        "Red Component": 1,
-        "Green Component": 0.482,
-        "Blue Component": 0.447
+        "Red Component": 0.859,
+        "Green Component": 0.427,
+        "Blue Component": 0.157
       },
       "Ansi 2 Color": {
         "Color Space": "sRGB",
-        "Red Component": 0.337,
-        "Green Component": 0.843,
-        "Blue Component": 0.451
+        "Red Component": 0.345,
+        "Green Component": 0.651,
+        "Blue Component": 1
       },
       "Ansi 3 Color": {
         "Color Space": "sRGB",
@@ -111,15 +111,15 @@
       },
       "Ansi 9 Color": {
         "Color Space": "sRGB",
-        "Red Component": 1,
-        "Green Component": 0.651,
-        "Blue Component": 0.624
+        "Red Component": 0.941,
+        "Green Component": 0.533,
+        "Blue Component": 0.243
       },
       "Ansi 10 Color": {
         "Color Space": "sRGB",
-        "Red Component": 0.494,
-        "Green Component": 0.933,
-        "Blue Component": 0.6
+        "Red Component": 0.475,
+        "Green Component": 0.753,
+        "Blue Component": 1
       },
       "Ansi 11 Color": {
         "Color Space": "sRGB",

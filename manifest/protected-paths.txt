@@ -27,3 +27,5 @@
 # user.*, credential.*, gpg.*, commit.gpgsign, safe.directory
 
 # ~/.zshrc is not replaced. Only the delimited macos-bootstrap block is managed.
+# Tool settings are copied only to the exact paths listed by
+# `bin/deploy.sh plan`; locally modified copies are never overwritten.

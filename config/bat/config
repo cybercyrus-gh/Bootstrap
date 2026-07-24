@@ -1,0 +1,5 @@
+# Follow the terminal's ANSI palette for a consistent accessible theme.
+--theme="ansi"
+--style="numbers,changes,header"
+--map-syntax="*.ignore:Git Ignore"
+--map-syntax=".env*:Bash"

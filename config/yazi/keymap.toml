@@ -1,0 +1,5 @@
+[mgr]
+prepend_keymap = [
+  { on = ["<Enter>"], run = "enter", desc = "Enter directory" },
+  { on = ["o"], run = "open", desc = "Open file or directory" },
+]

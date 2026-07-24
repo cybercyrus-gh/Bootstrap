@@ -170,8 +170,12 @@ backup_one() {
 
 write_managed_shell() {
   mkdir -p "$MANAGED_CONFIG_DIR"
-  cp "$ROOT/config/shell.zsh" "$MANAGED_SHELL"
-  chmod 0644 "$MANAGED_SHELL"
+  if [[ ! -e "$MANAGED_SHELL" ]]; then
+    cp "$ROOT/config/shell.zsh" "$MANAGED_SHELL"
+    chmod 0644 "$MANAGED_SHELL"
+  elif ! cmp -s "$ROOT/config/shell.zsh" "$MANAGED_SHELL"; then
+    warn "preserving existing $MANAGED_SHELL; full deploy will reconcile it safely"
+  fi
 }
 
 update_zshrc() {
@@ -378,6 +382,12 @@ cmd_doctor() {
   if [[ "${MACOS_BOOTSTRAP_TEST_MODE:-0}" == "1" ]]; then
     printf '%s\n' "  SKIP  external commands in test mode"
   else
+    if xcode-select -p >/dev/null 2>&1; then
+      printf '  OK    %-10s %s\n' "xcode-clt" "$(xcode-select -p)"
+    else
+      printf '%s\n' "  MISS  Xcode Command Line Tools"
+      failures=$((failures + 1))
+    fi
     check_command brew || failures=$((failures + 1))
     check_command mise || failures=$((failures + 1))
   fi
@@ -400,13 +410,15 @@ cmd_doctor() {
     if [[ -n "$brew_bin" ]]; then
       printf '%s\n' "Homebrew bundle"
       for formula in \
-        awscli atuin bat btop duti fd fzf gh git-delta jq mise neovim \
-        pngquant ripgrep shellcheck starship tmux tree uv yazi yq yt-dlp zoxide
+        awscli atuin bat btop direnv duti eza fd fzf git gh git-delta jq \
+        lazygit macos-trash mise neovim pngquant ripgrep shellcheck starship \
+        tmux tree uv watch yazi yq yt-dlp zoxide zsh-autosuggestions \
+        zsh-completions zsh-syntax-highlighting
       do
         check_brew_formula "$brew_bin" "$formula" || failures=$((failures + 1))
       done
       for formula in \
-        claude-code codex cursor font-jetbrains-mono-nerd-font iterm2 \
+        claude-code codex cursor font-jetbrains-mono-nerd-font ghostty iterm2 \
         visual-studio-code
       do
         check_brew_cask "$brew_bin" "$formula" || failures=$((failures + 1))

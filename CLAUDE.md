@@ -20,6 +20,8 @@ files are copies; the shell never sources files from the Git checkout.
 
 For updates, fetch first, show the actual diff under `bin/`, `config/`, `ai/`,
 `themes/` and `Brewfile`, and obtain approval before pulling or deploying.
+For configuration-only changes on an initialized machine, use
+`./bin/deploy.sh sync --yes`; do not rerun package installers manually.
 
 ## Hard rules
 

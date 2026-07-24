@@ -8,8 +8,8 @@
 | 类别 | 软件 |
 | --- | --- |
 | Homebrew 基础 | awscli、gh、mise、uv、tmux、yt-dlp、pngquant |
-| 终端效率 | atuin、bat、btop、fd、fzf、git-delta、jq、ripgrep、shellcheck、starship、tree、yazi、yq、zoxide |
-| 编辑器与系统 | Neovim、duti、VS Code、Cursor、iTerm2、JetBrains Mono Nerd Font |
+| 终端效率 | atuin、bat、btop、direnv、eza、fd、fzf、git-delta、jq、lazygit、macos-trash、ripgrep、shellcheck、starship、tree、watch、yazi、yq、zoxide、Zsh completions/autosuggestions/syntax-highlighting |
+| 编辑器与系统 | Git、Neovim、duti、VS Code、Cursor、iTerm2、Ghostty、JetBrains Mono Nerd Font |
 | AI CLI | Claude Code、Codex CLI |
 | mise 运行时 | Node.js、Python、Deno、pnpm |
 | mise npm backend | codegraph、agently-cli、mcporter |

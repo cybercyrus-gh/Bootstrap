@@ -15,3 +15,6 @@ After applying, run `./bin/deploy.sh check`. Preserve local edits, identities,
 credentials and agent data. Do not run `brew bundle cleanup`, do not pipe
 network downloads into a shell, and do not approve privileged MCP services on
 the user's behalf.
+
+Use `./bin/deploy.sh sync --yes` only for configuration-only updates after an
+initial deployment.
