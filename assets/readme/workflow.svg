@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="500" viewBox="0 0 1200 500"
+     role="img" aria-labelledby="title desc">
+  <title id="title">Bootstrap deployment workflow</title>
+  <desc id="desc">Reviewed repository files flow through a read-only plan, backup and copy deployment, and final verification. Local edits are preserved and secrets remain untouched.</desc>
+
+  <rect width="1200" height="500" rx="28" fill="#161b22"/>
+  <rect x="1" y="1" width="1198" height="498" rx="27" fill="none" stroke="#30363d" stroke-width="2"/>
+
+  <g transform="translate(56 50)">
+    <text x="0" y="0"
+          fill="#f0f6fc" font-size="42" font-weight="740"
+          font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif">
+      Reviewed source → verified workstation
+    </text>
+    <text x="0" y="36"
+          fill="#8b949e" font-size="20"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">
+      Every write has a documented source, destination, fallback, and check.
+    </text>
+  </g>
+
+  <g id="main-flow" transform="translate(56 128)">
+    <g id="source">
+      <rect width="240" height="150" rx="18" fill="#0d1117" stroke="#30363d" stroke-width="2"/>
+      <text x="22" y="34" fill="#58a6ff" font-size="18" font-weight="700"
+            font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">01 / SOURCE</text>
+      <text x="22" y="76" fill="#f0f6fc" font-size="24" font-weight="700"
+            font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif">Reviewed files</text>
+      <text x="22" y="108" fill="#8b949e" font-size="19"
+            font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">Brewfile · mise</text>
+      <text x="22" y="134" fill="#8b949e" font-size="19"
+            font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">config · AI rules</text>
+    </g>
+
+    <path d="M250 75H276" stroke="#58a6ff" stroke-width="3"/>
+    <path d="M268 67L276 75L268 83" fill="none" stroke="#58a6ff" stroke-width="3"/>
+
+    <g id="plan" transform="translate(286)">
+      <rect width="240" height="150" rx="18" fill="#0d1117" stroke="#30363d" stroke-width="2"/>
+      <text x="22" y="34" fill="#39c5cf" font-size="18" font-weight="700"
+            font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">02 / PLAN</text>
+      <text x="22" y="76" fill="#f0f6fc" font-size="24" font-weight="700"
+            font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif">Read-only preview</text>
+      <text x="22" y="108" fill="#8b949e" font-size="19"
+            font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">packages · targets</text>
+      <text x="22" y="134" fill="#8b949e" font-size="19"
+            font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">macOS changes</text>
+    </g>
+
+    <path d="M536 75H562" stroke="#58a6ff" stroke-width="3"/>
+    <path d="M554 67L562 75L554 83" fill="none" stroke="#58a6ff" stroke-width="3"/>
+
+    <g id="apply" transform="translate(572)">
+      <rect width="240" height="150" rx="18" fill="#0d1117" stroke="#30363d" stroke-width="2"/>
+      <text x="22" y="34" fill="#d29922" font-size="18" font-weight="700"
+            font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">03 / APPLY</text>
+      <text x="22" y="76" fill="#f0f6fc" font-size="24" font-weight="700"
+            font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif">Backup + copy</text>
+      <text x="22" y="108" fill="#8b949e" font-size="19"
+            font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">merge known entries</text>
+      <text x="22" y="134" fill="#8b949e" font-size="19"
+            font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">preserve local edits</text>
+    </g>
+
+    <path d="M822 75H848" stroke="#58a6ff" stroke-width="3"/>
+    <path d="M840 67L848 75L840 83" fill="none" stroke="#58a6ff" stroke-width="3"/>
+
+    <g id="check" transform="translate(858)">
+      <rect width="230" height="150" rx="18" fill="#0d1117" stroke="#39c5cf" stroke-width="2"/>
+      <text x="22" y="34" fill="#d2a8ff" font-size="18" font-weight="700"
+            font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">04 / CHECK</text>
+      <text x="22" y="76" fill="#f0f6fc" font-size="24" font-weight="700"
+            font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif">Verify reality</text>
+      <text x="22" y="108" fill="#8b949e" font-size="19"
+            font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">paths · packages</text>
+      <text x="22" y="134" fill="#39c5cf" font-size="19" font-weight="700"
+            font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">MCP handshakes ✓</text>
+    </g>
+  </g>
+
+  <g id="safety-outcomes" transform="translate(56 326)">
+    <text x="0" y="0" fill="#8b949e" font-size="17" font-weight="700" letter-spacing="1.8"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">SAFETY OUTCOMES</text>
+
+    <g transform="translate(0 24)">
+      <rect width="340" height="92" rx="16" fill="#21262d"/>
+      <circle cx="28" cy="30" r="7" fill="#39c5cf"/>
+      <text x="48" y="37" fill="#f0f6fc" font-size="21" font-weight="700"
+            font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif">Managed copy unchanged</text>
+      <text x="48" y="68" fill="#8b949e" font-size="19"
+            font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">safe to update in place</text>
+    </g>
+
+    <g transform="translate(358 24)">
+      <rect width="374" height="92" rx="16" fill="#21262d"/>
+      <circle cx="28" cy="30" r="7" fill="#d29922"/>
+      <text x="48" y="37" fill="#f0f6fc" font-size="21" font-weight="700"
+            font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif">Local edit detected</text>
+      <text x="48" y="68" fill="#d29922" font-size="19" font-weight="650"
+            font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">keep original + write .new</text>
+    </g>
+
+    <g transform="translate(750 24)">
+      <rect width="338" height="92" rx="16" fill="#21262d"/>
+      <circle cx="28" cy="30" r="7" fill="#d2a8ff"/>
+      <text x="48" y="37" fill="#f0f6fc" font-size="21" font-weight="700"
+            font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif">Private state</text>
+      <text x="48" y="68" fill="#8b949e" font-size="19"
+            font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">never copied or committed</text>
+    </g>
+  </g>
+</svg>
