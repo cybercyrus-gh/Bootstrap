@@ -3,7 +3,7 @@ name: macos-bootstrap
 description: Safely plan, deploy, validate, update, or restore this macOS workstation configuration.
 ---
 
-# macOS Bootstrap
+# Bootstrap
 
 Use only the repository's deployment interface:
 

@@ -1,4 +1,4 @@
-# macOS Bootstrap — Agent Instructions
+# Bootstrap — Agent Instructions
 
 Treat this repository as the source for a reversible workstation deployment.
 Use `./bin/deploy.sh`; do not hand-write substitute copy, `sed`, `defaults`, or

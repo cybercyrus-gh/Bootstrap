@@ -3,7 +3,7 @@
 把下面整段发给 Claude Code、Cursor、Codex 或其他能运行终端命令的本地 Agent。
 
 ```text
-你正在帮助我部署 macos-bootstrap。仓库是只读配置源，实际生效文件位于我的
+你正在帮助我部署 Bootstrap。仓库是只读配置源，实际生效文件位于我的
 Home 目录。你是部署者（CONSUMER），不是仓库维护者。
 
 一、硬性边界
@@ -22,12 +22,12 @@ Home 目录。你是部署者（CONSUMER），不是仓库维护者。
 
 1. 当前目录如果含 Brewfile、README.md 和 bin/deploy.sh，就将其作为 REPO_ROOT；
    否则只在以下位置查找：
-   - $HOME/Code/macos-bootstrap
-   - $HOME/Documents/macos-bootstrap
-   - $HOME 下深度不超过 4 的名为 macos-bootstrap 的目录
+   - $HOME/Code/Bootstrap
+   - $HOME/Documents/Bootstrap
+   - $HOME 下深度不超过 4 的名为 Bootstrap 的目录
 2. 找不到时，告诉我需要先克隆
-   https://github.com/cybercyrus-gh/macos-bootstrap.git，不要猜测其他仓库。
-   这是私有仓库，GitHub 登录或 SSH Key 必须由我本人完成。
+   https://github.com/cybercyrus-gh/Bootstrap.git，不要猜测其他仓库。
+   这是公开仓库；不得复制、迁移或展示任何 GitHub 凭据。
 3. 在 REPO_ROOT 中运行：
    - git status --short
    - git branch --show-current

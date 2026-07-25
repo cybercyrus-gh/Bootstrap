@@ -1,4 +1,4 @@
-# macOS Bootstrap
+# Bootstrap
 
 一套完整、可审计、可恢复的个人 macOS 工作站配置。它参考
 `stringke/dotfiles` 的“模板复制 + 部署脚本 + AI 操作协议”，并补齐 Git、编辑器、
@@ -22,12 +22,11 @@ macOS、AI Agent、MCP 和前端开发预设，同时修复覆盖配置、动态
 xcode-select --install
 ```
 
-仓库是私有的，因此 GitHub 登录或 SSH Key 必须由你本人先完成，项目不会迁移
-GitHub 凭据。已经配置 SSH 后克隆：
+这是公开仓库，可直接通过 HTTPS 克隆；项目不会迁移任何 GitHub 凭据：
 
 ```bash
-git clone git@github.com:cybercyrus-gh/macos-bootstrap.git
-cd macos-bootstrap
+git clone https://github.com/cybercyrus-gh/Bootstrap.git
+cd Bootstrap
 ```
 
 先查看完整计划（只读）：
@@ -57,7 +56,7 @@ cd macos-bootstrap
 [`prompts/ai-deploy.md`](prompts/ai-deploy.md)。
 
 ```text
-你正在帮助我部署 macos-bootstrap。仓库是只读配置源，实际生效文件位于我的
+你正在帮助我部署 Bootstrap。仓库是只读配置源，实际生效文件位于我的
 Home 目录。你是部署者（CONSUMER），不是仓库维护者。
 
 一、硬性边界
@@ -76,12 +75,12 @@ Home 目录。你是部署者（CONSUMER），不是仓库维护者。
 
 1. 当前目录如果含 Brewfile、README.md 和 bin/deploy.sh，就将其作为 REPO_ROOT；
    否则只在以下位置查找：
-   - $HOME/Code/macos-bootstrap
-   - $HOME/Documents/macos-bootstrap
-   - $HOME 下深度不超过 4 的名为 macos-bootstrap 的目录
+   - $HOME/Code/Bootstrap
+   - $HOME/Documents/Bootstrap
+   - $HOME 下深度不超过 4 的名为 Bootstrap 的目录
 2. 找不到时，告诉我需要先克隆
-   https://github.com/cybercyrus-gh/macos-bootstrap.git，不要猜测其他仓库。
-   这是私有仓库，GitHub 登录或 SSH Key 必须由我本人完成。
+   https://github.com/cybercyrus-gh/Bootstrap.git，不要猜测其他仓库。
+   这是公开仓库；不得复制、迁移或展示任何 GitHub 凭据。
 3. 在 REPO_ROOT 中运行：
    - git status --short
    - git branch --show-current

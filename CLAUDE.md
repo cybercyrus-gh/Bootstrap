@@ -1,4 +1,4 @@
-# macOS Bootstrap — Claude Code Instructions
+# Bootstrap — Claude Code Instructions
 
 This repository is a reviewed source of workstation configuration. Deployed
 files are copies; the shell never sources files from the Git checkout.
