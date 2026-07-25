@@ -97,6 +97,9 @@ emit_mappings() {
   printf '%s\t%s\n' config/shell/interactive.zsh "$TARGET_HOME/.config/macos-bootstrap/interactive.zsh"
   printf '%s\t%s\n' config/starship.toml "$TARGET_HOME/.config/starship.toml"
   printf '%s\t%s\n' config/bin/codegraph-mcp "$TARGET_HOME/.local/bin/codegraph-mcp"
+  printf '%s\t%s\n' config/bin/chrome-devtools-mcp "$TARGET_HOME/.local/bin/chrome-devtools-mcp"
+  printf '%s\t%s\n' config/bin/mcporter "$TARGET_HOME/.local/bin/mcporter"
+  printf '%s\t%s\n' config/bin/npx "$TARGET_HOME/.local/bin/npx"
   printf '%s\t%s\n' config/bin/desktop-commander-mcp "$TARGET_HOME/.local/bin/desktop-commander-mcp"
 
   printf '%s\t%s\n' config/atuin/config.toml "$TARGET_HOME/.config/atuin/config.toml"
@@ -316,7 +319,7 @@ Complete workstation plan (read-only)
   Packages:
     Homebrew core CLI tools, VS Code, Cursor, Neovim, iTerm2, Ghostty,
     Claude Code, Codex CLI, fonts and terminal utilities
-    mise runtimes plus codegraph, agently-cli and mcporter
+    mise runtimes plus codegraph, agently-cli, mcporter and browser MCPs
 
   Configuration:
     copied Git aliases/template/ignore, VS Code and Cursor settings/extensions,
@@ -356,8 +359,11 @@ cmd_init() {
   configure_git_include
 
   backup_target "$TARGET_HOME/.claude.json"
+  backup_target "$TARGET_HOME/.claude/settings.json"
   backup_target "$TARGET_HOME/.codex/config.toml"
   backup_target "$TARGET_HOME/.cursor/mcp.json"
+  backup_target "$TARGET_HOME/.grok/config.toml"
+  backup_target "$TARGET_HOME/Library/Application Support/Claude/claude_desktop_config.json"
 
   "$ROOT/bin/install-editors.sh"
   "$ROOT/bin/install-ai-cli.sh" --yes
@@ -417,6 +423,9 @@ check_file() {
 cmd_check() {
   local failures=0 source_relative destination managed_config includes
   "$ROOT/bin/bootstrap" doctor || failures=$((failures + 1))
+  if [[ "${MACOS_BOOTSTRAP_TEST_MODE:-0}" != "1" ]]; then
+    "$ROOT/bin/check-ai-mcp.sh" || failures=$((failures + 1))
+  fi
 
   printf '%s\n' "Copied configuration"
   while IFS=$'\t' read -r source_relative destination; do

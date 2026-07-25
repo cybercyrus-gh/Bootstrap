@@ -198,6 +198,7 @@ update_zshrc() {
 
   {
     printf '\n%s\n' "$BEGIN_MARKER"
+    # shellcheck disable=SC2016 # Write a literal command for future zsh sessions.
     printf '%s\n' '[[ -r "$HOME/.config/macos-bootstrap/shell.zsh" ]] && source "$HOME/.config/macos-bootstrap/shell.zsh"'
     printf '%s\n' "$END_MARKER"
   } >> "$temp_file"
@@ -219,8 +220,13 @@ install_mise_tools() {
     python@3.12.13 \
     pnpm@10.32.1 \
     'npm:@colbymchenry/codegraph@0.8.0' \
-    'npm:@tencent-qqmail/agently-cli@1.0.10' \
-    'npm:mcporter@0.11.3'
+    'npm:@tencent-qqmail/agently-cli@1.0.10'
+  "$mise_bin" exec node@24.14.0 -- npm install --global \
+    --prefix "$TARGET_HOME/.local/share/macos-bootstrap/npm" \
+    'mcporter@0.12.3'
+  mkdir -p "$TARGET_HOME/.local/bin"
+  install -m 0755 "$ROOT/config/bin/mcporter" \
+    "$TARGET_HOME/.local/bin/mcporter"
   for tool_name in node python deno pnpm; do
     "$mise_bin" settings add --yes idiomatic_version_file_enable_tools "$tool_name"
   done
@@ -237,7 +243,7 @@ Plan (read-only)
   mise:             ${mise_bin:-missing; install through Homebrew}
   Brewfile:         $ROOT/Brewfile
   mise tools:       Node 24.14.0, Python 3.12.13, Deno 2.9.3, pnpm 10.32.1
-                    codegraph 0.8.0, agently-cli 1.0.10, mcporter 0.11.3
+                    codegraph 0.8.0, agently-cli 1.0.10, mcporter 0.12.3
   shell edit:       marker-bounded block in $ZSHRC
   managed snippet:  $MANAGED_SHELL
   backups:          $BACKUP_ROOT
@@ -393,9 +399,12 @@ cmd_doctor() {
   fi
 
   printf '%s\n' "Configuration"
-  [[ -f "$MANAGED_SHELL" ]] &&
-    printf '  OK    %s\n' "$MANAGED_SHELL" ||
-    { printf '  MISS  %s\n' "$MANAGED_SHELL"; failures=$((failures + 1)); }
+  if [[ -f "$MANAGED_SHELL" ]]; then
+    printf '  OK    %s\n' "$MANAGED_SHELL"
+  else
+    printf '  MISS  %s\n' "$MANAGED_SHELL"
+    failures=$((failures + 1))
+  fi
 
   marker_count="$(grep -cF "$BEGIN_MARKER" "$ZSHRC" 2>/dev/null || true)"
   if [[ "$marker_count" == "1" ]] && grep -qF "$END_MARKER" "$ZSHRC" 2>/dev/null; then
@@ -434,7 +443,12 @@ cmd_doctor() {
       check_mise_tool "$mise_bin" pnpm 10.32.1 || failures=$((failures + 1))
       check_mise_tool "$mise_bin" 'npm:@colbymchenry/codegraph' 0.8.0 || failures=$((failures + 1))
       check_mise_tool "$mise_bin" 'npm:@tencent-qqmail/agently-cli' 1.0.10 || failures=$((failures + 1))
-      check_mise_tool "$mise_bin" 'npm:mcporter' 0.11.3 || failures=$((failures + 1))
+      if [[ "$("$TARGET_HOME/.local/bin/mcporter" --version 2>/dev/null || true)" == "0.12.3" ]]; then
+        printf '  OK    %-38s %s\n' "mcporter" "0.12.3"
+      else
+        printf '  FAIL  %-38s expected %s\n' "mcporter" "0.12.3"
+        failures=$((failures + 1))
+      fi
     fi
   fi
 

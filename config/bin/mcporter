@@ -1,0 +1,18 @@
+#!/bin/sh
+
+set -eu
+
+mcporter_js="$HOME/.local/share/macos-bootstrap/npm/lib/node_modules/mcporter/dist/cli.js"
+[ -f "$mcporter_js" ] || {
+  printf 'mcporter: package is not installed; run bin/install-ai-cli.sh\n' >&2
+  exit 127
+}
+
+if [ -x /opt/homebrew/bin/mise ]; then
+  exec /opt/homebrew/bin/mise exec node@24.14.0 -- node "$mcporter_js" "$@"
+elif [ -x /usr/local/bin/mise ]; then
+  exec /usr/local/bin/mise exec node@24.14.0 -- node "$mcporter_js" "$@"
+else
+  printf 'mcporter: mise is not installed\n' >&2
+  exit 127
+fi

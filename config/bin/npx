@@ -1,0 +1,12 @@
+#!/bin/sh
+
+set -eu
+
+if [ -x /opt/homebrew/bin/mise ]; then
+  exec /opt/homebrew/bin/mise exec node@24.14.0 -- npx "$@"
+elif [ -x /usr/local/bin/mise ]; then
+  exec /usr/local/bin/mise exec node@24.14.0 -- npx "$@"
+else
+  printf 'npx: mise is not installed\n' >&2
+  exit 127
+fi

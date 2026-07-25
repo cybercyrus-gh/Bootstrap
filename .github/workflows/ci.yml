@@ -12,11 +12,28 @@ jobs:
     runs-on: macos-14
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: ShellCheck
+        run: |
+          brew install shellcheck
+          shellcheck \
+            bin/bootstrap \
+            bin/deploy.sh \
+            bin/configure-macos.sh \
+            bin/check-ai-mcp.sh \
+            bin/install-ai-cli.sh \
+            bin/install-editors.sh \
+            bin/install-themes.sh \
+            config/bin/codegraph-mcp \
+            config/bin/chrome-devtools-mcp \
+            config/bin/mcporter \
+            config/bin/npx \
+            config/bin/desktop-commander-mcp
       - name: Syntax check
         run: |
           bash -n bin/bootstrap
           bash -n bin/deploy.sh
           bash -n bin/configure-macos.sh
+          bash -n bin/check-ai-mcp.sh
           bash -n bin/install-ai-cli.sh
           bash -n bin/install-editors.sh
           bash -n bin/install-themes.sh
@@ -49,6 +66,9 @@ jobs:
           test ! -L "$test_home/.claude/CLAUDE.md"
           test -z "$(find "$test_home" -type l -print -quit)"
           test -x "$test_home/.local/bin/codegraph-mcp"
+          test -x "$test_home/.local/bin/chrome-devtools-mcp"
+          test -x "$test_home/.local/bin/mcporter"
+          test -x "$test_home/.local/bin/npx"
           test -x "$test_home/.local/bin/desktop-commander-mcp"
           test -f "$test_home/.codex/AGENTS.md"
           test -f "$test_home/.config/btop/btop.conf"

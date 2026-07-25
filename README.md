@@ -159,7 +159,11 @@ Home 目录。你是部署者（CONSUMER），不是仓库维护者。
   - pnpm 10.32.1
   - codegraph 0.8.0
   - agently-cli 1.0.10
-  - mcporter 0.11.3
+  - mcporter 0.12.3
+- 使用 mise Python 和独立 uv tool 环境安装 Scrapling 0.4.11、Headroom
+  0.32.1；通过 mise 固定 Chrome DevTools MCP 1.6.0。
+- 为 GUI Agent 部署经 mise Node 24.14.0 启动的 `npx` 兼容桥接器，避免插件
+  内置 MCP 因找不到交互式 shell 的 PATH 而失效。
 - 配置 Git 别名、提交模板、全局 ignore、delta，以及 `git whathappened`；
   姓名、邮箱、签名与 credential helper 保持本机原值。
 - 复制 VS Code/Cursor 设置、快捷键和扩展清单。
@@ -169,7 +173,11 @@ Home 目录。你是部署者（CONSUMER），不是仓库维护者。
 - 设置 Finder 开发者选项，并把常见代码/配置文件默认绑定到 VS Code。
 - 部署 Claude、Codex、Cursor 全局规则和 `macos-bootstrap`、`frontend-ui`
   两套 skills。
-- 通过 CodeGraph CLI 向检测到的 Claude/Cursor/Codex 客户端注册本地 MCP。
+- 向检测到的 Claude Code/Desktop、Codex、Cursor、Grok 注册 CodeGraph、
+  Scrapling、Headroom 和隔离 headless 模式的 Chrome DevTools MCP；同名注册
+  会覆盖可被客户端覆盖的旧插件定义。
+- `./bin/check-ai-mcp.sh` 会检查绝对路径、四个 MCP 的真实握手，以及各 Agent
+  的注册状态；`deploy.sh check` 会自动调用它。
 - 提供 Graphify、JCode 的明确可选安装，不默认开启高权限 Desktop Commander。
 
 项目目录中的 `.mise.toml`、`mise.toml`、`.tool-versions`、`.node-version`、
@@ -194,7 +202,11 @@ Home 目录。你是部署者（CONSUMER），不是仓库维护者。
 
 ## AI 与 MCP
 
-基础 AI CLI 与 CodeGraph MCP 会随完整部署配置。可选项：
+基础 AI CLI、CodeGraph、Scrapling、Headroom 和 Chrome DevTools MCP 会随完整
+部署配置。Python MCP 使用 mise 管理的 Python 和独立 uv tool 环境，不依赖
+Homebrew Python；Chrome DevTools 使用临时隔离的 headless 浏览器，并关闭使用
+统计、CrUX 查询和更新检查。配置完成后需要彻底退出并重新打开相关桌面 Agent。
+可选项：
 
 ```bash
 ./bin/install-ai-cli.sh --with-graphify

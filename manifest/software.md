@@ -12,7 +12,10 @@
 | 编辑器与系统 | Git、Neovim、duti、VS Code、Cursor、iTerm2、Ghostty、JetBrains Mono Nerd Font |
 | AI CLI | Claude Code、Codex CLI |
 | mise 运行时 | Node.js、Python、Deno、pnpm |
-| mise npm backend | codegraph、agently-cli、mcporter |
+| mise npm backend | codegraph、agently-cli、Chrome DevTools MCP 1.6.0 |
+| mise Node + npm | mcporter 0.12.3（私有 npm prefix + 固定 Node wrapper） |
+| mise Python + uv tool | Scrapling 0.4.11、Headroom 0.32.1 |
+| Agent 兼容桥接 | `~/.local/bin/npx` 经 mise Node 24.14.0 启动插件型 MCP |
 
 Homebrew 的间接依赖由公式解析，不在这里逐项固定。
 

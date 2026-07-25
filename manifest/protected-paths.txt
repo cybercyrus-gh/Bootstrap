@@ -18,10 +18,12 @@
 # ~/.agents/skills/{macos-bootstrap,frontend-ui}/SKILL.md
 # ~/.cursor/rules/macos-bootstrap.mdc
 #
-# MCP setup merges only named CodeGraph or explicitly approved Desktop
-# Commander entries into ~/.claude.json, ~/.codex/config.toml and
-# ~/.cursor/mcp.json through the clients' own CLIs or a JSON merge. Each file
+# MCP setup merges only named CodeGraph, Scrapling, Headroom, Chrome DevTools
+# or explicitly approved Desktop Commander entries into detected Claude,
+# Codex, Cursor and Grok client configurations. Copied wrappers under
+# ~/.local/bin keep GUI launches on mise-managed runtimes. Each client config
 # is backed up locally first and is never copied into this repository.
+# Credentials and unrelated MCP entries are preserved.
 
 # Preserved fields in ~/.gitconfig:
 # user.*, credential.*, gpg.*, commit.gpgsign, safe.directory
