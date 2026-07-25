@@ -20,6 +20,10 @@ files are copies; the shell never sources files from the Git checkout.
 
 For updates, fetch first, show the actual diff under `bin/`, `config/`, `ai/`,
 `themes/` and `Brewfile`, and obtain approval before pulling or deploying.
+For a shell-only request when terminal tools are already installed, use
+`./bin/deploy.sh shell --yes`, then `./bin/deploy.sh shell-check`; this does not
+require an initial deployment and must not install packages or configure
+editors, AI/MCP, or macOS defaults.
 For configuration-only changes on an initialized machine, use
 `./bin/deploy.sh sync --yes`; do not rerun package installers manually.
 

@@ -50,6 +50,23 @@ cd Bootstrap
 无人值守模式可使用 `./bin/deploy.sh init --yes`。仅建议在你已经审阅过当前
 仓库版本时使用。
 
+## 只启用已安装的 Shell 工具
+
+如果软件已经安装，只想启用 Starship、Zsh 增强、fzf、zoxide、direnv、eza、
+Bat、ripgrep 和 Git Delta，不需要运行完整部署：
+
+```bash
+./bin/deploy.sh shell
+./bin/deploy.sh shell-check
+```
+
+`shell` 不安装或升级软件，不配置编辑器、AI/MCP 和 macOS defaults。它只复制
+Shell、Starship、Bat、ripgrep 和终端 Git 配置，在 `.zshrc` 中维护一个有边界
+的 source 区块，并给 `.gitconfig` 增加一个不包含身份或凭据的 Git include。
+所有改动会先保存到权限为 `0700` 的本地备份目录；本机已有差异仍会保留并生成
+`*.macos-bootstrap.new`。目标文件、父目录或 `.zshrc` 标记区块不安全时，会在
+任何配置写入前停止。
+
 ## 直接交给 AI 部署
 
 下面整段可以直接发给 Claude Code、Cursor 或 Codex。独立文件版本位于
@@ -94,6 +111,7 @@ Home 目录。你是部署者（CONSUMER），不是仓库维护者。
 - 没有 ~/.local/state/macos-bootstrap 或我说“新电脑/首次安装”：首次部署。
 - 已部署且我说“重新配置/修复”：重配。
 - 我说“更新/拉最新版”：更新。
+- 我说“只启用 Shell/终端工具”：Shell-only 配置，不安装软件。
 - 我说“只同步配置”：仅同步，不安装软件。
 - 我说“检查”：只运行 check。
 - 我说“恢复”：先列出 backups，等我选中备份并确认后再 restore。
@@ -128,13 +146,21 @@ Home 目录。你是部署者（CONSUMER），不是仓库维护者。
    ./bin/deploy.sh update --yes
    ./bin/deploy.sh check
 
-六、仅同步配置
+六、仅启用 Shell/终端工具
+
+不要求已经完成首次部署。先确认所需工具已经安装，然后运行：
+   ./bin/deploy.sh shell --yes
+   ./bin/deploy.sh shell-check
+
+这个流程不得安装软件，也不得配置编辑器、AI/MCP 或 macOS defaults。
+
+七、仅同步配置
 
 确认已经完成过首次部署，然后运行：
    ./bin/deploy.sh sync --yes
    ./bin/deploy.sh check
 
-七、结果报告
+八、结果报告
 
 最后必须报告：
 - 当前仓库 commit；

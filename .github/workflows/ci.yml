@@ -89,6 +89,82 @@ jobs:
             ./bin/deploy.sh restore "$first_backup" --yes
           grep -q 'export KEEP_ME=yes' "$test_home/.zshrc"
           test ! -e "$test_home/.claude/CLAUDE.md"
+      - name: Shell-only integration test
+        run: |
+          test_home="$(mktemp -d)"
+          trap 'rm -rf "$test_home"' EXIT
+          printf '%s\n' '# personal setting' 'export KEEP_ME=yes' > "$test_home/.zshrc"
+          MACOS_BOOTSTRAP_TEST_MODE=1 \
+            MACOS_BOOTSTRAP_TEST_HOME="$test_home" \
+            ./bin/deploy.sh shell --yes
+          MACOS_BOOTSTRAP_TEST_MODE=1 \
+            MACOS_BOOTSTRAP_TEST_HOME="$test_home" \
+            ./bin/deploy.sh shell-check
+          grep -q 'export KEEP_ME=yes' "$test_home/.zshrc"
+          test "$(grep -cF '# >>> macos-bootstrap >>>' "$test_home/.zshrc")" = 1
+          test -f "$test_home/.config/macos-bootstrap/shell.zsh"
+          test -f "$test_home/.config/macos-bootstrap/interactive.zsh"
+          test -f "$test_home/.config/starship.toml"
+          test -f "$test_home/.config/bat/config"
+          test -f "$test_home/.config/ripgrep/config"
+          test -f "$test_home/.config/macos-bootstrap/git/config"
+          test -f "$test_home/.gitconfig"
+          test ! -e "$test_home/.claude"
+          test ! -e "$test_home/.codex"
+          test ! -e "$test_home/.cursor"
+          test ! -e "$test_home/.config/nvim"
+          test ! -e "$test_home/Library/Application Support/Code"
+          test -z "$(find "$test_home" -type l -print -quit)"
+          backup="$(cat "$test_home/.local/state/macos-bootstrap/deploy/backups/latest")"
+          test "$(stat -f '%Lp' "$test_home/.local/state/macos-bootstrap/deploy/backups/$backup")" = 700
+          MACOS_BOOTSTRAP_TEST_MODE=1 \
+            MACOS_BOOTSTRAP_TEST_HOME="$test_home" \
+            ./bin/deploy.sh restore "$backup" --yes
+          grep -q 'export KEEP_ME=yes' "$test_home/.zshrc"
+          test -z "$(grep -F '# >>> macos-bootstrap >>>' "$test_home/.zshrc" || true)"
+          test ! -e "$test_home/.config/macos-bootstrap/shell.zsh"
+          test ! -e "$test_home/.gitconfig"
+          unsafe_home="$(mktemp -d)"
+          trap 'rm -rf "$test_home" "$unsafe_home"' EXIT
+          printf '%s\n' 'do not modify' > "$unsafe_home/original-zshrc"
+          ln -s original-zshrc "$unsafe_home/.zshrc"
+          if MACOS_BOOTSTRAP_TEST_MODE=1 \
+            MACOS_BOOTSTRAP_TEST_HOME="$unsafe_home" \
+            ./bin/deploy.sh shell --yes
+          then
+            echo "shell-only deployment unexpectedly accepted a symlinked .zshrc" >&2
+            exit 1
+          fi
+          grep -q 'do not modify' "$unsafe_home/original-zshrc"
+          test ! -e "$unsafe_home/.config"
+          malformed_home="$(mktemp -d)"
+          trap 'rm -rf "$test_home" "$unsafe_home" "$malformed_home"' EXIT
+          printf '%s\n' \
+            '# <<< macos-bootstrap <<<' \
+            'export KEEP_ME=yes' \
+            '# >>> macos-bootstrap >>>' > "$malformed_home/.zshrc"
+          if MACOS_BOOTSTRAP_TEST_MODE=1 \
+            MACOS_BOOTSTRAP_TEST_HOME="$malformed_home" \
+            ./bin/deploy.sh shell --yes
+          then
+            echo "shell-only deployment unexpectedly accepted malformed markers" >&2
+            exit 1
+          fi
+          grep -q 'export KEEP_ME=yes' "$malformed_home/.zshrc"
+          test ! -e "$malformed_home/.config"
+          linked_parent_home="$(mktemp -d)"
+          linked_parent_target="$(mktemp -d)"
+          trap 'rm -rf "$test_home" "$unsafe_home" "$malformed_home" "$linked_parent_home" "$linked_parent_target"' EXIT
+          ln -s "$linked_parent_target" "$linked_parent_home/.config"
+          if MACOS_BOOTSTRAP_TEST_MODE=1 \
+            MACOS_BOOTSTRAP_TEST_HOME="$linked_parent_home" \
+            ./bin/deploy.sh shell --yes
+          then
+            echo "shell-only deployment unexpectedly accepted a symlinked parent" >&2
+            exit 1
+          fi
+          test -z "$(find "$linked_parent_target" -mindepth 1 -print -quit)"
+          test ! -e "$linked_parent_home/.zshrc"
       - name: Managed hash restore test
         run: |
           repo_copy="$(mktemp -d)"

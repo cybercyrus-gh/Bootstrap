@@ -6,6 +6,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ASSUME_YES=0
 CONFLICTS=0
 CHANGES=0
+BEGIN_MARKER="# >>> macos-bootstrap >>>"
+END_MARKER="# <<< macos-bootstrap <<<"
+# shellcheck disable=SC2016 # This is written literally for future Zsh sessions.
+MANAGED_SOURCE='[[ -r "$HOME/.config/macos-bootstrap/shell.zsh" ]] && source "$HOME/.config/macos-bootstrap/shell.zsh"'
 
 if [[ "${MACOS_BOOTSTRAP_TEST_MODE:-0}" == "1" ]]; then
   : "${MACOS_BOOTSTRAP_TEST_HOME:?MACOS_BOOTSTRAP_TEST_HOME is required in test mode}"
@@ -19,6 +23,7 @@ HASH_DIR="$STATE_DIR/hashes"
 BACKUP_ROOT="$STATE_DIR/backups"
 BACKUP_DIR=""
 MANIFEST=""
+ZSHRC="$TARGET_HOME/.zshrc"
 
 log() {
   printf '[deploy] %s\n' "$*"
@@ -39,6 +44,8 @@ Usage:
   ./bin/deploy.sh plan
   ./bin/deploy.sh init [--yes]
   ./bin/deploy.sh update [--yes]
+  ./bin/deploy.sh shell [--yes]
+  ./bin/deploy.sh shell-check
   ./bin/deploy.sh sync [--yes]
   ./bin/deploy.sh themes [--yes]
   ./bin/deploy.sh check
@@ -47,6 +54,10 @@ Usage:
 
 init      Install packages and deploy the complete workstation profile.
 update    Reapply the already-reviewed checkout; it never pulls Git itself.
+shell     Configure installed terminal tools and Git Delta only. It installs
+          no packages and does not touch editors, AI/MCP or macOS defaults.
+shell-check
+          Validate only the shell and terminal Git configuration.
 sync      Copy configuration only; skip packages, MCP registration and macOS.
 themes    Deploy terminal and CLI themes only.
 check     Validate package, copy, Git include and macOS state.
@@ -148,6 +159,17 @@ emit_theme_mappings() {
   printf '%s\t%s\n' config/bat/config "$TARGET_HOME/.config/bat/config"
 }
 
+emit_shell_mappings() {
+  printf '%s\t%s\n' config/shell.zsh "$TARGET_HOME/.config/macos-bootstrap/shell.zsh"
+  printf '%s\t%s\n' config/shell/interactive.zsh "$TARGET_HOME/.config/macos-bootstrap/interactive.zsh"
+  printf '%s\t%s\n' config/starship.toml "$TARGET_HOME/.config/starship.toml"
+  printf '%s\t%s\n' config/bat/config "$TARGET_HOME/.config/bat/config"
+  printf '%s\t%s\n' config/ripgrep/config "$TARGET_HOME/.config/ripgrep/config"
+  printf '%s\t%s\n' config/git/config "$TARGET_HOME/.config/macos-bootstrap/git/config"
+  printf '%s\t%s\n' config/git/ignore "$TARGET_HOME/.config/macos-bootstrap/git/ignore"
+  printf '%s\t%s\n' config/git/commit-template.txt "$TARGET_HOME/.config/macos-bootstrap/git/commit-template.txt"
+}
+
 create_backup_run() {
   local stamp
   stamp="$(date '+%Y%m%dT%H%M%S')"
@@ -158,12 +180,16 @@ create_backup_run() {
     BACKUP_DIR="$BACKUP_ROOT/$stamp"
   done
   mkdir -p "$BACKUP_DIR/files" "$HASH_DIR"
+  chmod 0700 "$STATE_DIR" "$HASH_DIR" "$BACKUP_ROOT" \
+    "$BACKUP_DIR" "$BACKUP_DIR/files"
   MANIFEST="$BACKUP_DIR/manifest.tsv"
   : > "$MANIFEST"
+  chmod 0600 "$MANIFEST"
   if [[ -L "$BACKUP_ROOT/latest" ]]; then
     rm -f "$BACKUP_ROOT/latest"
   fi
   printf '%s\n' "$stamp" > "$BACKUP_ROOT/latest"
+  chmod 0600 "$BACKUP_ROOT/latest"
 }
 
 already_backed_up() {
@@ -307,6 +333,271 @@ deploy_mappings() {
   while IFS=$'\t' read -r source_relative destination; do
     deploy_file "$ROOT/$source_relative" "$destination"
   done
+}
+
+validate_directory_path() {
+  local directory="$1" relative current component
+  local -a components
+
+  [[ "$directory" == "$TARGET_HOME" || "$directory" == "$TARGET_HOME/"* ]] ||
+    die "destination directory escapes Home: $directory"
+  [[ ! -L "$TARGET_HOME" ]] || die "refusing symlinked Home: $TARGET_HOME"
+  [[ -d "$TARGET_HOME" ]] || die "Home is not a directory: $TARGET_HOME"
+  [[ "$directory" == "$TARGET_HOME" ]] && return
+
+  relative="${directory#"$TARGET_HOME"/}"
+  current="$TARGET_HOME"
+  IFS='/' read -r -a components <<< "$relative"
+  for component in "${components[@]}"; do
+    [[ -n "$component" ]] || continue
+    current="$current/$component"
+    [[ ! -L "$current" ]] ||
+      die "refusing symlinked destination directory: $current"
+    [[ ! -e "$current" || -d "$current" ]] ||
+      die "destination parent is not a directory: $current"
+  done
+}
+
+validate_shell_destinations() {
+  local source_relative destination candidate
+
+  validate_directory_path "$BACKUP_ROOT"
+  validate_directory_path "$HASH_DIR"
+  while IFS=$'\t' read -r source_relative destination; do
+    candidate="$destination.macos-bootstrap.new"
+    validate_directory_path "$(dirname "$destination")"
+    [[ ! -L "$destination" ]] ||
+      die "refusing symlinked destination: $destination"
+    [[ ! -e "$destination" || -f "$destination" ]] ||
+      die "destination is not a file: $destination"
+    [[ ! -L "$candidate" ]] ||
+      die "refusing symlinked conflict candidate: $candidate"
+    [[ ! -e "$candidate" || -f "$candidate" ]] ||
+      die "conflict candidate is not a file: $candidate"
+  done < <(emit_shell_mappings)
+
+  validate_directory_path "$(dirname "$ZSHRC")"
+  validate_directory_path "$(dirname "$TARGET_HOME/.gitconfig")"
+  [[ ! -L "$TARGET_HOME/.gitconfig" ]] ||
+    die "refusing symlinked destination: $TARGET_HOME/.gitconfig"
+  [[ ! -e "$TARGET_HOME/.gitconfig" || -f "$TARGET_HOME/.gitconfig" ]] ||
+    die "destination is not a file: $TARGET_HOME/.gitconfig"
+}
+
+zshrc_marker_block_is_valid() {
+  local begin_count end_count
+  [[ -f "$ZSHRC" ]] || return 1
+  begin_count="$(grep -cxF "$BEGIN_MARKER" "$ZSHRC" 2>/dev/null || true)"
+  end_count="$(grep -cxF "$END_MARKER" "$ZSHRC" 2>/dev/null || true)"
+  [[ "$begin_count" == "1" && "$end_count" == "1" ]] || return 1
+  awk -v begin="$BEGIN_MARKER" -v end="$END_MARKER" '
+    BEGIN       { state = 0; valid = 1 }
+    $0 == begin {
+      if (state != 0) valid = 0
+      state = 1
+      next
+    }
+    $0 == end {
+      if (state != 1) valid = 0
+      state = 2
+      next
+    }
+    END         { exit !(valid && state == 2) }
+  ' "$ZSHRC"
+}
+
+validate_zshrc_for_update() {
+  local begin_count end_count
+  if [[ -L "$ZSHRC" ]]; then
+    die "refusing to modify symlink: $ZSHRC"
+  fi
+  if [[ -e "$ZSHRC" && ! -f "$ZSHRC" ]]; then
+    die "refusing to modify non-file destination: $ZSHRC"
+  fi
+  begin_count="$(grep -cxF "$BEGIN_MARKER" "$ZSHRC" 2>/dev/null || true)"
+  end_count="$(grep -cxF "$END_MARKER" "$ZSHRC" 2>/dev/null || true)"
+  [[ "$begin_count" == "0" && "$end_count" == "0" ]] && return
+  zshrc_marker_block_is_valid ||
+    die "refusing to edit malformed marker block in $ZSHRC"
+}
+
+update_zshrc() {
+  local temp_file managed_lines
+  validate_zshrc_for_update
+
+  if zshrc_marker_block_is_valid; then
+    managed_lines="$(
+      awk -v begin="$BEGIN_MARKER" -v end="$END_MARKER" '
+        $0 == begin { managed = 1; next }
+        $0 == end   { managed = 0; next }
+        managed     { print }
+      ' "$ZSHRC"
+    )"
+    if [[ "$managed_lines" == "$MANAGED_SOURCE" ]]; then
+      log "unchanged managed shell block in $ZSHRC"
+      return
+    fi
+  fi
+
+  backup_target "$ZSHRC"
+  mkdir -p "$(dirname "$ZSHRC")"
+  temp_file="$(mktemp "$(dirname "$ZSHRC")/.zshrc.macos-bootstrap.XXXXXX")"
+  trap 'rm -f "$temp_file"' RETURN
+  if [[ -f "$ZSHRC" ]]; then
+    awk -v begin="$BEGIN_MARKER" -v end="$END_MARKER" '
+      $0 == begin { managed = 1; next }
+      $0 == end   { managed = 0; next }
+      !managed    { print }
+    ' "$ZSHRC" > "$temp_file"
+  fi
+  {
+    printf '\n%s\n' "$BEGIN_MARKER"
+    printf '%s\n' "$MANAGED_SOURCE"
+    printf '%s\n' "$END_MARKER"
+  } >> "$temp_file"
+  if [[ -f "$ZSHRC" ]]; then
+    chmod --reference="$ZSHRC" "$temp_file" 2>/dev/null || chmod 0600 "$temp_file"
+  else
+    chmod 0600 "$temp_file"
+  fi
+  mv "$temp_file" "$ZSHRC"
+  trap - RETURN
+  CHANGES=$((CHANGES + 1))
+  log "updated managed shell block in $ZSHRC"
+}
+
+cmd_shell_plan() {
+  local source_relative destination
+  cat <<EOF
+Shell-only plan (read-only)
+  Repository: $ROOT
+  Home:       $TARGET_HOME
+
+  Enables:
+    Homebrew/mise shell environment, fzf, zoxide, direnv, eza aliases,
+    Starship, Zsh completions/autosuggestions/syntax highlighting,
+    Git Delta pager, Bat and ripgrep terminal integration
+
+  Safety:
+    installs and upgrades: none
+    editors, AI/MCP and macOS defaults: untouched
+    Git identity, credentials and signing: preserved
+    local modifications: preserved with .macos-bootstrap.new candidates
+    backups: private mode-0700 directories under $BACKUP_ROOT
+
+Destinations:
+EOF
+  while IFS=$'\t' read -r source_relative destination; do
+    printf '  %-42s -> %s\n' "$source_relative" "$destination"
+  done < <(emit_shell_mappings)
+  printf '  %-42s -> %s\n' ".zshrc" "$ZSHRC (managed source block)"
+  printf '  %-42s -> %s\n' ".gitconfig" \
+    "$TARGET_HOME/.config/macos-bootstrap/git/config (include only)"
+}
+
+check_shell_tools() {
+  local failures=0 command_name brew_prefix plugin_file
+  [[ "${MACOS_BOOTSTRAP_TEST_MODE:-0}" == "1" ]] && return
+
+  printf '%s\n' "Shell tools"
+  for command_name in bat delta direnv eza fd fzf mise rg starship yq zoxide; do
+    if command -v "$command_name" >/dev/null 2>&1; then
+      printf '  OK    %-12s %s\n' "$command_name" "$(command -v "$command_name")"
+    else
+      printf '  MISS  %s\n' "$command_name"
+      failures=$((failures + 1))
+    fi
+  done
+
+  brew_prefix="$(brew --prefix 2>/dev/null || true)"
+  [[ -n "$brew_prefix" ]] || {
+    printf '%s\n' "  MISS  Homebrew prefix"
+    return 1
+  }
+  for plugin_file in \
+    "$brew_prefix/share/zsh-autosuggestions/zsh-autosuggestions.zsh" \
+    "$brew_prefix/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+  do
+    if [[ -r "$plugin_file" ]]; then
+      printf '  OK    %s\n' "$plugin_file"
+    else
+      printf '  MISS  %s\n' "$plugin_file"
+      failures=$((failures + 1))
+    fi
+  done
+  if [[ -d "$brew_prefix/share/zsh-completions" ]]; then
+    printf '  OK    %s\n' "$brew_prefix/share/zsh-completions"
+  else
+    printf '  MISS  %s\n' "$brew_prefix/share/zsh-completions"
+    failures=$((failures + 1))
+  fi
+  return "$failures"
+}
+
+cmd_shell_check() {
+  local failures=0 source_relative destination managed_config includes
+  local managed_lines
+  check_shell_tools || failures=$((failures + 1))
+
+  printf '%s\n' "Shell configuration"
+  while IFS=$'\t' read -r source_relative destination; do
+    check_file "$ROOT/$source_relative" "$destination" ||
+      failures=$((failures + 1))
+  done < <(emit_shell_mappings)
+
+  managed_lines=""
+  if zshrc_marker_block_is_valid; then
+    managed_lines="$(
+      awk -v begin="$BEGIN_MARKER" -v end="$END_MARKER" '
+        $0 == begin { managed = 1; next }
+        $0 == end   { managed = 0; next }
+        managed     { print }
+      ' "$ZSHRC"
+    )"
+  fi
+  if [[ "$managed_lines" == "$MANAGED_SOURCE" ]]; then
+    printf '  OK    managed shell block in %s\n' "$ZSHRC"
+  else
+    printf '  MISS  complete managed shell block in %s\n' "$ZSHRC"
+    failures=$((failures + 1))
+  fi
+
+  managed_config="$TARGET_HOME/.config/macos-bootstrap/git/config"
+  includes="$(git_global --get-all include.path 2>/dev/null || true)"
+  if printf '%s\n' "$includes" | grep -Fxq "$managed_config"; then
+    printf '  OK    Git include %s\n' "$managed_config"
+  else
+    printf '  MISS  Git include %s\n' "$managed_config"
+    failures=$((failures + 1))
+  fi
+
+  if [[ "$failures" -gt 0 ]]; then
+    die "$failures shell check group(s) failed"
+  fi
+  log "shell-only checks passed; LOCAL entries are preserved machine-specific edits"
+}
+
+cmd_shell() {
+  parse_yes "$@"
+  cmd_shell_plan
+  validate_shell_destinations
+  validate_zshrc_for_update
+  check_shell_tools || die "required shell tools are missing; no changes made"
+  confirm "Enable only this shell and terminal Git configuration?" ||
+    die "no changes made"
+
+  create_backup_run
+  printf '%s\n' none > "$BACKUP_DIR/bootstrap-backup"
+  chmod 0600 "$BACKUP_DIR/bootstrap-backup"
+  deploy_mappings < <(emit_shell_mappings)
+  configure_git_include
+  update_zshrc
+  log "shell-only configuration complete: $CHANGES changes, $CONFLICTS conflicts"
+  log "backup: $BACKUP_DIR"
+  if [[ "$CONFLICTS" -gt 0 ]]; then
+    warn "review *.macos-bootstrap.new files and merge them manually"
+  fi
+  cmd_shell_check
 }
 
 cmd_plan() {
@@ -537,6 +828,8 @@ case "$command_name" in
   plan) cmd_plan ;;
   init) cmd_init init "$@" ;;
   update) cmd_init update "$@" ;;
+  shell) cmd_shell "$@" ;;
+  shell-check) cmd_shell_check ;;
   sync) cmd_sync "$@" ;;
   themes) cmd_themes "$@" ;;
   check) cmd_check ;;

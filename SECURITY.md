@@ -14,6 +14,10 @@ The deployment follows these rules:
 6. Secrets, identities, credentials, OAuth state, histories and sessions are
    outside project scope.
 7. Privileged optional MCP servers are not enabled automatically.
+8. Shell-only deployment installs no packages and touches only its documented
+   shell, terminal Git and copied CLI configuration targets. It rejects
+   symlinked targets or parent directories and malformed shell marker blocks
+   before writing configuration.
 
 Review every update that changes `bin/`, `Brewfile`, `config/`, `ai/`,
 `themes/` or GitHub workflows before running `deploy.sh init` or `update`.

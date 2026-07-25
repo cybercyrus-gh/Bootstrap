@@ -41,6 +41,7 @@ Home 目录。你是部署者（CONSUMER），不是仓库维护者。
 - 没有 ~/.local/state/macos-bootstrap 或我说“新电脑/首次安装”：首次部署。
 - 已部署且我说“重新配置/修复”：重配。
 - 我说“更新/拉最新版”：更新。
+- 我说“只启用 Shell/终端工具”：Shell-only 配置，不安装软件。
 - 我说“只同步配置”：仅同步，不安装软件。
 - 我说“检查”：只运行 check。
 - 我说“恢复”：先列出 backups，等我选中备份并确认后再 restore。
@@ -75,13 +76,21 @@ Home 目录。你是部署者（CONSUMER），不是仓库维护者。
    ./bin/deploy.sh update --yes
    ./bin/deploy.sh check
 
-六、仅同步配置
+六、仅启用 Shell/终端工具
+
+不要求已经完成首次部署。先确认所需工具已经安装，然后运行：
+   ./bin/deploy.sh shell --yes
+   ./bin/deploy.sh shell-check
+
+这个流程不得安装软件，也不得配置编辑器、AI/MCP 或 macOS defaults。
+
+七、仅同步配置
 
 确认已经完成过首次部署，然后运行：
    ./bin/deploy.sh sync --yes
    ./bin/deploy.sh check
 
-七、结果报告
+八、结果报告
 
 最后必须报告：
 - 当前仓库 commit；
