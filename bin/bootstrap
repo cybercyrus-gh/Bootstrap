@@ -215,7 +215,6 @@ install_brew_bundle() {
 install_mise_tools() {
   local mise_bin="$1" tool_name
   "$mise_bin" use --global --pin --yes \
-    deno@2.9.3 \
     node@24.14.0 \
     python@3.12.13 \
     pnpm@10.32.1 \
@@ -227,7 +226,7 @@ install_mise_tools() {
   mkdir -p "$TARGET_HOME/.local/bin"
   install -m 0755 "$ROOT/config/bin/mcporter" \
     "$TARGET_HOME/.local/bin/mcporter"
-  for tool_name in node python deno pnpm; do
+  for tool_name in node python pnpm; do
     "$mise_bin" settings add --yes idiomatic_version_file_enable_tools "$tool_name"
   done
 }
@@ -242,7 +241,7 @@ Plan (read-only)
   Homebrew:         ${brew_bin:-missing; install pinned official script}
   mise:             ${mise_bin:-missing; install through Homebrew}
   Brewfile:         $ROOT/Brewfile
-  mise tools:       Node 24.14.0, Python 3.12.13, Deno 2.9.3, pnpm 10.32.1
+  mise tools:       Node 24.14.0, Python 3.12.13, pnpm 10.32.1
                     codegraph 0.8.0, agently-cli 1.0.10, mcporter 0.12.3
   shell edit:       marker-bounded block in $ZSHRC
   managed snippet:  $MANAGED_SHELL
@@ -427,7 +426,7 @@ cmd_doctor() {
         check_brew_formula "$brew_bin" "$formula" || failures=$((failures + 1))
       done
       for formula in \
-        claude-code codex cursor font-jetbrains-mono-nerd-font ghostty iterm2 \
+        codex cursor font-jetbrains-mono-nerd-font ghostty iterm2 \
         visual-studio-code
       do
         check_brew_cask "$brew_bin" "$formula" || failures=$((failures + 1))
@@ -437,7 +436,6 @@ cmd_doctor() {
     mise_bin="$(find_mise || true)"
     if [[ -n "$mise_bin" ]]; then
       printf '%s\n' "mise tools"
-      check_mise_tool "$mise_bin" deno 2.9.3 || failures=$((failures + 1))
       check_mise_tool "$mise_bin" node 24.14.0 || failures=$((failures + 1))
       check_mise_tool "$mise_bin" python 3.12.13 || failures=$((failures + 1))
       check_mise_tool "$mise_bin" pnpm 10.32.1 || failures=$((failures + 1))

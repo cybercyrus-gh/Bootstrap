@@ -35,8 +35,7 @@ brew "zsh-autosuggestions"
 brew "zsh-completions"
 brew "zsh-syntax-highlighting"
 
-# Editors, terminals and AI coding CLIs from the official Homebrew repositories.
-cask "claude-code"
+# Editors, terminals and the default AI coding CLI from official Homebrew repositories.
 cask "codex"
 cask "cursor"
 cask "font-jetbrains-mono-nerd-font"

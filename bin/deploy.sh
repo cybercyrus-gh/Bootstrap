@@ -134,13 +134,10 @@ emit_mappings() {
   printf '%s\t%s\n' themes/iterm2/macos-bootstrap.json "$TARGET_HOME/Library/Application Support/iTerm2/DynamicProfiles/macos-bootstrap.json"
   printf '%s\t%s\n' themes/btop/macos-bootstrap.theme "$TARGET_HOME/.config/btop/themes/macos-bootstrap.theme"
 
-  printf '%s\t%s\n' ai/rules/CLAUDE.md "$TARGET_HOME/.claude/CLAUDE.md"
   printf '%s\t%s\n' ai/rules/AGENTS.md "$TARGET_HOME/.codex/AGENTS.md"
   printf '%s\t%s\n' ai/cursor/rules/macos-bootstrap.mdc "$TARGET_HOME/.cursor/rules/macos-bootstrap.mdc"
   printf '%s\t%s\n' ai/mcp/README.md "$TARGET_HOME/.config/macos-bootstrap/ai/mcp/README.md"
 
-  printf '%s\t%s\n' ai/skills/macos-bootstrap/SKILL.md "$TARGET_HOME/.claude/skills/macos-bootstrap/SKILL.md"
-  printf '%s\t%s\n' ai/skills/frontend-ui/SKILL.md "$TARGET_HOME/.claude/skills/frontend-ui/SKILL.md"
   printf '%s\t%s\n' ai/skills/macos-bootstrap/SKILL.md "$TARGET_HOME/.codex/skills/macos-bootstrap/SKILL.md"
   printf '%s\t%s\n' ai/skills/frontend-ui/SKILL.md "$TARGET_HOME/.codex/skills/frontend-ui/SKILL.md"
   printf '%s\t%s\n' ai/skills/macos-bootstrap/SKILL.md "$TARGET_HOME/.agents/skills/macos-bootstrap/SKILL.md"
@@ -609,13 +606,13 @@ Complete workstation plan (read-only)
 
   Packages:
     Homebrew core CLI tools, VS Code, Cursor, Neovim, iTerm2, Ghostty,
-    Claude Code, Codex CLI, fonts and terminal utilities
+    Codex CLI, fonts and terminal utilities
     mise runtimes plus codegraph, agently-cli, mcporter and browser MCPs
 
   Configuration:
     copied Git aliases/template/ignore, VS Code and Cursor settings/extensions,
     Neovim plugins pinned by commit, terminal and CLI themes,
-    Claude/Codex/Cursor rules and three-agent skill copies
+    Codex/Cursor rules and shared agent skill copies
 
   macOS:
     Finder developer defaults and VS Code file associations
@@ -649,13 +646,9 @@ cmd_init() {
   deploy_mappings < <(emit_mappings)
   configure_git_include
 
-  backup_target "$TARGET_HOME/.claude.json"
-  backup_target "$TARGET_HOME/.claude/settings.json"
   backup_target "$TARGET_HOME/.codex/config.toml"
   backup_target "$TARGET_HOME/.cursor/mcp.json"
   backup_target "$TARGET_HOME/.grok/config.toml"
-  backup_target "$TARGET_HOME/Library/Application Support/Claude/claude_desktop_config.json"
-
   "$ROOT/bin/install-editors.sh"
   "$ROOT/bin/install-ai-cli.sh" --yes
   "$ROOT/bin/configure-macos.sh" apply
